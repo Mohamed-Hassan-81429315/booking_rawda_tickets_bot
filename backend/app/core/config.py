@@ -1,0 +1,39 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    env: str = "development"
+    database_url: str
+    redis_url: str = "redis://localhost:6379/0"
+    secret_key: str
+    fernet_key: str
+    access_token_minutes: int = 60
+    cors_origins: list[str] = ["http://localhost:3000"]
+    allow_registration: bool = True
+    provider: str = "mock"
+    nusuk_api_base_url: str = ""
+    nusuk_api_key: str = ""
+    monitor_interval_seconds: int = 30
+    otp_ttl_seconds: int = 300
+    reset_otp_ttl_seconds: int = 600
+    reset_resend_seconds: int = 60
+    frontend_url: str = "http://localhost:3000"
+    mail_host: str = ""
+    mail_port: int = 587
+    mail_username: str = ""
+    mail_password: str = ""
+    mail_from_address: str = ""
+    mail_from_name: str = "Nusuk Rawdah"
+
+    @property
+    def is_production(self) -> bool:
+        return self.env == "production"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

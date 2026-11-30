@@ -1,0 +1,22 @@
+import pymupdf as fitz
+
+from app.services.providers.mock import MockProvider
+from app.services.providers.base import Slot
+from app.services.qr_service import extract_qr
+from datetime import date
+
+
+def test_qr_from_image_and_pdf():
+    res = MockProvider().book("mock-token-x", Slot("s", date(2026, 12, 1), "morning", 4), 1)
+    png, text = extract_qr(res.document, "image/png")
+    assert png and text.startswith("MOCK-")
+
+    pdf = fitz.open()
+    page = pdf.new_page()
+    page.insert_image(fitz.Rect(100, 100, 400, 400), stream=res.document)
+    png2, text2 = extract_qr(pdf.tobytes(), "application/pdf")
+    assert png2 and text2 == text
+
+
+def test_no_qr_returns_none():
+    assert extract_qr(b"not an image", "image/png") == (None, None)

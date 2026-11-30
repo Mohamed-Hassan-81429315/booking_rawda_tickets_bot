@@ -1,0 +1,68 @@
+from fastapi import APIRouter, Depends, Response
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.deps import current_user
+from app.db.session import get_db
+from app.models import Notification, Permit, User
+from app.schemas.nusuk import BookRequest, NotificationOut, PermitOut
+from app.services import account_service as acc_svc
+from app.services.booking_service import book_slot
+from app.services.errors import NotFound
+from app.services.providers.base import Slot
+
+router = APIRouter(tags=["permits"])
+
+
+def _out(p: Permit) -> PermitOut:
+    return PermitOut(
+        id=p.id, account_id=p.account_id, reference=p.reference, slot_date=p.slot_date,
+        slot_period=p.slot_period, visitors=p.visitors, status=p.status,
+        has_qr=p.qr_png is not None, created_at=p.created_at,
+    )
+
+
+@router.get("/permits", response_model=list[PermitOut])
+def list_permits(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    rows = db.scalars(select(Permit).where(Permit.user_id == user.id).order_by(Permit.id.desc())).all()
+    return [_out(p) for p in rows]
+
+
+@router.post("/permits/book", response_model=PermitOut, status_code=201)
+def book(body: BookRequest, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    acc = acc_svc.get_owned_account(db, user.id, body.account_id)
+    slot = Slot(id=body.slot_id, date=body.date, period=body.period, capacity_left=body.visitors)
+    return _out(book_slot(db, acc, slot, body.visitors))
+
+
+@router.get("/permits/{permit_id}/qr")
+def permit_qr(permit_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    p = db.get(Permit, permit_id)
+    if not p or p.user_id != user.id or not p.qr_png:
+        raise NotFound("QR not found")
+    return Response(p.qr_png, media_type="image/png", headers={"Cache-Control": "private, no-store"})
+
+
+@router.get("/notifications", response_model=list[NotificationOut])
+def list_notifications(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return db.scalars(
+        select(Notification).where(Notification.user_id == user.id).order_by(Notification.id.desc()).limit(50)
+    ).all()
+
+
+@router.post("/notifications/{notification_id}/read", status_code=204)
+def read_one(notification_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    n = db.get(Notification, notification_id)
+    if not n or n.user_id != user.id:
+        raise NotFound("Notification not found")
+    n.is_read = True
+    db.commit()
+    return Response(status_code=204)
+
+
+@router.post("/notifications/read-all", status_code=204)
+def read_all(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    for n in db.scalars(select(Notification).where(Notification.user_id == user.id, Notification.is_read.is_(False))):
+        n.is_read = True
+    db.commit()
+    return Response(status_code=204)

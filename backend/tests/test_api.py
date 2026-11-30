@@ -1,0 +1,165 @@
+from datetime import date, timedelta
+
+from app.db.session import db_session
+from app.models import Notification, Permit, Watch
+from app.services.watch_service import check_watch
+
+P = "/api/v1"
+
+
+def test_auth_required(client):
+    assert client.get(f"{P}/accounts").status_code == 401
+    assert client.post(f"{P}/auth/login", json={"email": "no@x.com", "password": "password123"}).status_code == 401
+
+
+def _start(client, auth, identifier="u@x.com"):
+    acc = client.post(f"{P}/accounts", json={"label": "A", "identifier": identifier}, headers=auth).json()
+    assert client.post(f"{P}/accounts/{acc['id']}/login/start", headers=auth).status_code == 202
+    return acc
+
+
+def _verify(client, auth, acc, otp):
+    return client.post(f"{P}/accounts/{acc['id']}/login/verify", json={"otp": otp}, headers=auth)
+
+
+def test_otp_is_emailed_to_account_owner(client, auth, sent_mail):
+    _start(client, auth, "owner@x.com")
+    assert len(sent_mail) == 1 and sent_mail[0]["to"] == "owner@x.com"
+    assert "رمز التحقق" in sent_mail[0]["body"]
+
+
+def test_otp_falls_back_to_user_email_for_phone_identifier(client, auth, sent_mail):
+    _start(client, auth, "0501234567")
+    assert sent_mail[0]["to"] == "a@x.com"
+
+
+def test_wrong_otp_rejected_and_code_is_single_use(client, auth, sent_mail):
+    from tests.conftest import otp_from
+
+    acc = _start(client, auth)
+    code = otp_from(sent_mail[0])
+    wrong = "000000" if code != "000000" else "111111"
+    assert _verify(client, auth, acc, wrong).status_code == 400
+    assert _verify(client, auth, acc, code).status_code == 200
+    assert _verify(client, auth, acc, code).status_code == 400  # already used
+
+
+def test_otp_locks_after_too_many_wrong_guesses(client, auth, sent_mail):
+    from tests.conftest import otp_from
+
+    acc = _start(client, auth)
+    code = otp_from(sent_mail[0])
+    wrong = "000000" if code != "000000" else "111111"
+    for _ in range(5):
+        assert _verify(client, auth, acc, wrong).status_code == 400
+    assert _verify(client, auth, acc, code).status_code == 400  # locked even with the right code
+
+
+def test_accounts_are_isolated(client, auth, active_account):
+    other = client.post(f"{P}/auth/register", json={"email": "b@x.com", "password": "password123"}).json()
+    h = {"Authorization": f"Bearer {other['access_token']}"}
+    assert client.get(f"{P}/accounts", headers=h).json() == []
+    assert client.delete(f"{P}/accounts/{active_account['id']}", headers=h).status_code == 404
+
+
+def test_slots_and_manual_booking_yield_qr(client, auth, active_account):
+    d = date.today() + timedelta(days=1)
+    slots = client.get(
+        f"{P}/slots", params={"account_id": active_account["id"], "date_from": d, "date_to": d}, headers=auth
+    ).json()
+    assert len(slots) == 3
+    s = slots[0]
+    r = client.post(
+        f"{P}/permits/book",
+        json={"account_id": active_account["id"], "slot_id": s["id"], "date": s["date"], "period": s["period"], "visitors": 2},
+        headers=auth,
+    )
+    assert r.status_code == 201 and r.json()["has_qr"] and r.json()["status"] == "confirmed"
+    qr = client.get(f"{P}/permits/{r.json()['id']}/qr", headers=auth)
+    assert qr.status_code == 200 and qr.content.startswith(b"\x89PNG")
+
+
+def test_monitor_notifies_once_and_auto_books(client, auth, active_account, monkeypatch):
+    from app.services import watch_service
+    from app.services.providers.base import Slot
+
+    d = date.today() + timedelta(days=2)
+    monkeypatch.setattr(
+        watch_service.get_provider().__class__, "list_slots",
+        lambda self, t, a, b: [Slot(f"{d}:morning", d, "morning", 4)],
+    )
+    w = client.post(
+        f"{P}/watches",
+        json={"account_id": active_account["id"], "date_from": str(d), "date_to": str(d), "visitors": 2, "auto_book": False},
+        headers=auth,
+    ).json()
+    with db_session() as db:
+        check_watch(db, w["id"])
+        check_watch(db, w["id"])  # no duplicate notification
+        assert db.query(Notification).filter_by(kind="slot_available").count() == 1
+    client.patch(f"{P}/watches/{w['id']}", json={"auto_book": True}, headers=auth)
+    with db_session() as db:
+        check_watch(db, w["id"])
+        check_watch(db, w["id"])  # no double booking
+        assert db.query(Permit).count() == 1
+        assert db.get(Watch, w["id"]).is_active is False
+
+
+def test_expired_session_pauses_watch(client, auth, active_account):
+    from app.models import NusukAccount
+
+    d = date.today() + timedelta(days=1)
+    w = client.post(
+        f"{P}/watches", json={"account_id": active_account["id"], "date_from": str(d), "date_to": str(d)}, headers=auth
+    ).json()
+    with db_session() as db:
+        db.get(NusukAccount, active_account["id"]).session_enc = None
+        db.commit()
+        check_watch(db, w["id"])
+        assert db.get(Watch, w["id"]).is_active is False
+        assert db.query(Notification).filter_by(kind="session_expired").count() == 1
+
+
+def test_watch_validation(client, auth, active_account):
+    r = client.post(
+        f"{P}/watches",
+        json={"account_id": active_account["id"], "date_from": "2026-12-10", "date_to": "2026-12-01"},
+        headers=auth,
+    )
+    assert r.status_code == 422
+
+
+def test_register_stores_full_name(client):
+    r = client.post(f"{P}/auth/register", json={"email": "n@x.com", "password": "password123", "full_name": "محمد حسن"})
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    assert client.get(f"{P}/auth/me", headers=h).json()["full_name"] == "محمد حسن"
+
+
+def test_many_new_slots_make_one_notification_with_payload(client, auth, active_account, monkeypatch):
+    from app.services import watch_service
+    from app.services.providers.base import Slot
+
+    d = date.today() + timedelta(days=2)
+    slots = [Slot(f"{d}:{p}", d, p, 4) for p in ("morning", "afternoon", "evening")]
+    monkeypatch.setattr(watch_service.get_provider().__class__, "list_slots", lambda self, t, a, b: slots)
+    w = client.post(
+        f"{P}/watches", json={"account_id": active_account["id"], "date_from": str(d), "date_to": str(d)}, headers=auth
+    ).json()
+    with db_session() as db:
+        check_watch(db, w["id"])
+    notes = client.get(f"{P}/notifications", headers=auth).json()
+    assert len(notes) == 1 and notes[0]["payload"]["total"] == 3 and len(notes[0]["payload"]["slots"]) == 3
+
+
+def test_mark_single_notification_read_and_isolation(client, auth, active_account):
+    from app.models import Notification
+
+    with db_session() as db:
+        db.add(Notification(user_id=1, kind="error", message="x"))
+        db.commit()
+    nid = client.get(f"{P}/notifications", headers=auth).json()[0]["id"]
+    other = client.post(f"{P}/auth/register", json={"email": "z@x.com", "password": "password123"}).json()
+    h2 = {"Authorization": f"Bearer {other['access_token']}"}
+    assert client.post(f"{P}/notifications/{nid}/read", headers=h2).status_code == 404
+    assert client.post(f"{P}/notifications/{nid}/read", headers=auth).status_code == 204
+    assert client.get(f"{P}/notifications", headers=auth).json()[0]["is_read"] is True

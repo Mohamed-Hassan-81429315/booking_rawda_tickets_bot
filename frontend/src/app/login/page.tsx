@@ -1,0 +1,81 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { BrandPanel } from "@/components/brand-panel";
+import { ErrorText } from "@/components/error-text";
+import { PasswordInput } from "@/components/password-input";
+import { SubmitButton } from "@/components/submit-button";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useRedirectIfAuthed } from "@/hooks/use-auth-redirect";
+import { api } from "@/lib/api";
+import { EMAIL_RE } from "@/lib/password";
+import { useAuth } from "@/store/auth";
+
+export default function LoginPage() {
+  useRedirectIfAuthed();
+  const router = useRouter();
+  const setToken = useAuth((s) => s.setToken);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [touched, setTouched] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const [shake, setShake] = useState(false);
+
+  const emailBad = touched && email !== "" && !EMAIL_RE.test(email);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!EMAIL_RE.test(email)) { setTouched(true); setShake(true); return; }
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api<{ access_token: string }>("/auth/login", "POST", { email, password });
+      setToken(r.access_token);
+      router.replace("/dashboard");
+    } catch (err) {
+      setError(err);
+      setShake(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="grid min-h-screen lg:grid-cols-2">
+      <BrandPanel title="مواعيد الروضة الشريفة، في مكان واحد." text="تابع المواعيد المتاحة لحظة بلحظة، واحجز، واحتفظ برمز QR لتصريحك." />
+      <section className="relative flex items-center justify-center px-5 py-10">
+        <ThemeToggle className="absolute end-4 top-4" />
+        <div className="animate-fade-up w-full max-w-sm">
+          <h1 className="mb-1 text-3xl font-bold">أهلًا بعودتك</h1>
+          <p className="mb-8 text-muted-foreground">سجّل الدخول لمتابعة مراقباتك وتصاريحك.</p>
+          <form onSubmit={submit} noValidate onAnimationEnd={() => setShake(false)} className={`space-y-5 ${shake ? "animate-shake" : ""}`}>
+            <div className="space-y-1.5">
+              <Label htmlFor="email">البريد الإلكتروني</Label>
+              <Input id="email" type="email" dir="ltr" className="text-start" autoComplete="email" required value={email}
+                aria-invalid={emailBad} aria-describedby={emailBad ? "email-err" : undefined}
+                onChange={(e) => setEmail(e.target.value)} onBlur={() => setTouched(true)} />
+              {emailBad && <p id="email-err" className="text-xs text-destructive">اكتب بريدًا صحيحًا، مثل name@example.com</p>}
+            </div>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">كلمة المرور</Label>
+                <Link href="/forgot-password" className="text-xs font-medium text-primary underline-offset-4 hover:underline">نسيت كلمة المرور؟</Link>
+              </div>
+              <PasswordInput id="password" autoComplete="current-password" required minLength={8} maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} />
+            </div>
+            <ErrorText error={error} />
+            <SubmitButton busy={busy} className="w-full">{busy ? "جارٍ الدخول…" : "تسجيل الدخول"}</SubmitButton>
+          </form>
+          <p className="mt-6 text-sm text-muted-foreground">
+            ليس لديك حساب؟{" "}
+            <Link href="/register" className="font-medium text-primary underline-offset-4 hover:underline">أنشئ حسابًا</Link>
+          </p>
+        </div>
+      </section>
+    </main>
+  );
+}

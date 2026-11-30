@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_USER: nusuk, POSTGRES_PASSWORD: nusuk, POSTGRES_DB: nusuk }
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+  api:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://nusuk:nusuk@db:5432/nusuk
+      REDIS_URL: redis://redis:6379/0
+    ports: ["8000:8000"]
+    depends_on: [db, redis]
+  worker:
+    build: ./backend
+    command: celery -A app.workers.celery_app worker -l info
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://nusuk:nusuk@db:5432/nusuk
+      REDIS_URL: redis://redis:6379/0
+    depends_on: [db, redis]
+  beat:
+    build: ./backend
+    command: celery -A app.workers.celery_app beat -l info
+    env_file: ./backend/.env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql+psycopg://nusuk:nusuk@db:5432/nusuk
+    depends_on: [redis]
+volumes:
+  pgdata:

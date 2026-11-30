@@ -1,0 +1,66 @@
+"use client";
+import { useEffect, useState } from "react";
+import { ErrorText } from "@/components/error-text";
+import { Button } from "@/components/ui/button";
+import { NotificationsPanel } from "@/components/notifications-panel";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input, Select } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useAccounts, useBook, useSlots } from "@/hooks/use-api";
+import { PERIOD_AR, fmtDate, todayISO } from "@/lib/utils";
+
+export default function DashboardPage() {
+  const { data: accounts = [] } = useAccounts();
+  const active = accounts.filter((a) => a.status === "active");
+  const [accountId, setAccountId] = useState<number | null>(null);
+  const [from, setFrom] = useState(todayISO(1));
+  const [to, setTo] = useState(todayISO(7));
+  const [visitors, setVisitors] = useState(1);
+
+  useEffect(() => {
+    if (accountId === null && active.length) setAccountId(active[0].id);
+  }, [active, accountId]);
+
+  const slots = useSlots(accountId, from, to);
+  const book = useBook();
+  const open = (slots.data ?? []).filter((s) => s.capacity_left >= visitors);
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+      <section className="space-y-4">
+        <h1 className="text-2xl font-bold">المواعيد المتاحة الآن</h1>
+        {active.length === 0 ? (
+          <Card><CardContent className="pt-5 text-sm text-muted-foreground">لا يوجد حساب بجلسة فعّالة. فعّل حسابًا من صفحة «الحسابات» لعرض المواعيد.</CardContent></Card>
+        ) : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-4">
+              <div className="space-y-1.5 sm:col-span-1"><Label htmlFor="acc">الحساب</Label>
+                <Select id="acc" value={accountId ?? ""} onChange={(e) => setAccountId(Number(e.target.value))}>{active.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</Select></div>
+              <div className="space-y-1.5"><Label htmlFor="from">من</Label><Input id="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+              <div className="space-y-1.5"><Label htmlFor="to">إلى</Label><Input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+              <div className="space-y-1.5"><Label htmlFor="vis">عدد الزوار</Label><Input id="vis" type="number" min={1} max={10} value={visitors} onChange={(e) => setVisitors(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} /></div>
+            </div>
+            <ErrorText error={slots.error ?? book.error} />
+            {slots.isFetching && !slots.data ? <p className="text-muted-foreground">جارٍ البحث…</p> : open.length === 0 ? (
+              <p className="text-muted-foreground">لا توجد مواعيد متاحة في هذه الفترة. أنشئ مراقبة لتُبلَّغ فور توفر موعد.</p>
+            ) : (
+              <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+                {open.map((s) => (
+                  <li key={s.id} className="flex items-center justify-between gap-3 p-4">
+                    <div><p className="font-medium">{fmtDate(s.date)}</p><p className="text-sm text-muted-foreground">{PERIOD_AR[s.period] ?? s.period} · المتبقي {s.capacity_left}</p></div>
+                    <Button size="sm" disabled={book.isPending} onClick={() => accountId && book.mutate({ account_id: accountId, slot_id: s.id, date: s.date, period: s.period, visitors })}>احجز</Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {book.isSuccess && <p role="status" className="text-sm text-primary">تم الحجز. تجد التصريح ورمز QR في صفحة «التصاريح».</p>}
+          </>
+        )}
+      </section>
+
+      <aside>
+        <NotificationsPanel />
+      </aside>
+    </div>
+  );
+}

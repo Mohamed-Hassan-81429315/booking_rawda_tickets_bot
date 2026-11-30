@@ -1,0 +1,78 @@
+"use client";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, apiBlob } from "@/lib/api";
+import type { Account, Notification, Permit, Slot, Watch } from "@/lib/types";
+
+const inv = (qc: ReturnType<typeof useQueryClient>, ...keys: string[]) => () =>
+  Promise.all(keys.map((k) => qc.invalidateQueries({ queryKey: [k] })));
+
+export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => api<{ id: number; email: string; full_name: string | null }>("/auth/me") });
+export const useAccounts = () => useQuery({ queryKey: ["accounts"], queryFn: () => api<Account[]>("/accounts") });
+export const useWatches = () => useQuery({ queryKey: ["watches"], queryFn: () => api<Watch[]>("/watches"), refetchInterval: 15000 });
+export const usePermits = () => useQuery({ queryKey: ["permits"], queryFn: () => api<Permit[]>("/permits") });
+export const useNotifications = () =>
+  useQuery({ queryKey: ["notifications"], queryFn: () => api<Notification[]>("/notifications"), refetchInterval: 15000 });
+
+export const useSlots = (accountId: number | null, from: string, to: string) =>
+  useQuery({
+    queryKey: ["slots", accountId, from, to],
+    queryFn: () => api<Slot[]>(`/slots?account_id=${accountId}&date_from=${from}&date_to=${to}`),
+    enabled: accountId !== null && from <= to,
+    retry: false,
+  });
+
+export function useCreateAccount() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (b: { label: string; identifier: string }) => api<Account>("/accounts", "POST", b), onSuccess: inv(qc, "accounts") });
+}
+export function useDeleteAccount() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (id: number) => api(`/accounts/${id}`, "DELETE"), onSuccess: inv(qc, "accounts", "watches") });
+}
+export const useStartLogin = () => useMutation({ mutationFn: (id: number) => api(`/accounts/${id}/login/start`, "POST") });
+export function useVerifyLogin() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: number; otp: string }) => api<Account>(`/accounts/${v.id}/login/verify`, "POST", { otp: v.otp }),
+    onSuccess: inv(qc, "accounts"),
+  });
+}
+export function useCreateWatch() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (b: { account_id: number; date_from: string; date_to: string; period: string; visitors: number; auto_book: boolean }) =>
+      api<Watch>("/watches", "POST", b),
+    onSuccess: inv(qc, "watches"),
+  });
+}
+export function useUpdateWatch() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: number; patch: Partial<Pick<Watch, "is_active" | "auto_book">> }) => api<Watch>(`/watches/${v.id}`, "PATCH", v.patch),
+    onSuccess: inv(qc, "watches"),
+  });
+}
+export function useDeleteWatch() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (id: number) => api(`/watches/${id}`, "DELETE"), onSuccess: inv(qc, "watches") });
+}
+export function useBook() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (b: { account_id: number; slot_id: string; date: string; period: string; visitors: number }) => api<Permit>("/permits/book", "POST", b),
+    onSuccess: inv(qc, "permits", "notifications", "accounts"),
+  });
+}
+export function useReadMany() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: number[]) => Promise.all(ids.map((id) => api(`/notifications/${id}/read`, "POST"))),
+    onSuccess: inv(qc, "notifications"),
+  });
+}
+export function useReadAll() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: () => api("/notifications/read-all", "POST"), onSuccess: inv(qc, "notifications") });
+}
+export const useQrBlob = (id: number, enabled: boolean) =>
+  useQuery({ queryKey: ["qr", id], queryFn: async () => URL.createObjectURL(await apiBlob(`/permits/${id}/qr`)), enabled, staleTime: Infinity });
