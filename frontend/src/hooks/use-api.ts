@@ -7,8 +7,15 @@ const inv = (qc: ReturnType<typeof useQueryClient>, ...keys: string[]) => () =>
   Promise.all(keys.map((k) => qc.invalidateQueries({ queryKey: [k] })));
 
 export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => api<{ id: number; email: string; full_name: string | null }>("/auth/me") });
+/** A background check may finish a moment after the request returns, so refresh once now and once shortly after. */
+const refreshSoon = (qc: ReturnType<typeof useQueryClient>) => () => {
+  const run = () => Promise.all(["watches", "permits", "notifications"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+  setTimeout(run, 2500);
+  return run();
+};
+
 export const useAccounts = () => useQuery({ queryKey: ["accounts"], queryFn: () => api<Account[]>("/accounts") });
-export const useWatches = () => useQuery({ queryKey: ["watches"], queryFn: () => api<Watch[]>("/watches"), refetchInterval: 15000 });
+export const useWatches = () => useQuery({ queryKey: ["watches"], queryFn: () => api<Watch[]>("/watches"), refetchInterval: 5000 });
 export const usePermits = () => useQuery({ queryKey: ["permits"], queryFn: () => api<Permit[]>("/permits") });
 export const useNotifications = () =>
   useQuery({ queryKey: ["notifications"], queryFn: () => api<Notification[]>("/notifications"), refetchInterval: 15000 });
@@ -42,14 +49,21 @@ export function useCreateWatch() {
   return useMutation({
     mutationFn: (b: { account_id: number; date_from: string; date_to: string; period: string; visitors: number; auto_book: boolean }) =>
       api<Watch>("/watches", "POST", b),
-    onSuccess: inv(qc, "watches"),
+    onSuccess: refreshSoon(qc),
   });
 }
 export function useUpdateWatch() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { id: number; patch: Partial<Pick<Watch, "is_active" | "auto_book">> }) => api<Watch>(`/watches/${v.id}`, "PATCH", v.patch),
-    onSuccess: inv(qc, "watches"),
+    onSuccess: refreshSoon(qc),
+  });
+}
+export function useCheckWatch() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api<Watch>(`/watches/${id}/check`, "POST"),
+    onSuccess: inv(qc, "watches", "permits", "notifications"),
   });
 }
 export function useDeleteWatch() {

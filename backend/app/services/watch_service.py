@@ -4,15 +4,18 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.base import utcnow
+from app.db.session import db_session
 from app.models import NusukAccount, Permit, Watch
 from app.services.account_service import mark_expired, session_token
 from app.services.booking_service import book_slot
 from app.services.errors import ProviderError, ServiceError, SessionExpired, SlotUnavailable
 from app.services.notification_service import notify
+from app.services.otp_store import get_store
 from app.services.providers import get_provider
 from app.services.providers.base import Slot
 
 log = logging.getLogger(__name__)
+MAX_BOOK_ATTEMPTS = 3
 
 
 def matches(watch: Watch, slot: Slot) -> bool:
@@ -69,12 +72,51 @@ def check_watch(db: Session, watch_id: int) -> None:
         already = db.scalar(select(Permit.id).where(Permit.watch_id == watch.id).limit(1))
         if already:
             return
-        try:
-            book_slot(db, acc, found[0], watch.visitors, watch)
-            watch.is_active = False  # one permit per watch
-            db.commit()
-        except SlotUnavailable:
-            log.info("watch %s: slot taken before booking", watch.id)
-        except ServiceError as exc:
-            notify(db, watch.user_id, "error", f"فشل الحجز التلقائي: {exc.detail}")
-            db.commit()
+        # Try a few matching slots: if the first is taken between listing and booking, move to the next.
+        for slot in found[:MAX_BOOK_ATTEMPTS]:
+            try:
+                book_slot(db, acc, slot, watch.visitors, watch)
+                watch.is_active = False  # one permit per watch
+                watch.last_error = None
+                db.commit()
+                return
+            except SlotUnavailable:
+                log.info("watch %s: slot %s taken before booking, trying next", watch.id, slot.id)
+            except ServiceError as exc:
+                notify(db, watch.user_id, "error", f"فشل الحجز التلقائي: {exc.detail}")
+                watch.last_error = exc.detail[:255]
+                db.commit()
+                return
+            except Exception:  # never fail silently
+                log.exception("watch %s: unexpected error while auto-booking", watch.id)
+                db.rollback()
+                notify(db, watch.user_id, "error", "تعذّر الحجز التلقائي بسبب خطأ غير متوقع. راجع سجل الخادم.")
+                watch.last_error = "unexpected_error"
+                db.commit()
+                return
+        notify(db, watch.user_id, "error", "المواعيد المتاحة حُجزت قبل إتمام الحجز. ستستمر المراقبة.")
+        db.commit()
+
+
+def run_locked(watch_id: int) -> bool:
+    """Run one check under a per-watch lock (prevents overlapping checks and double booking).
+    Returns False when another check of the same watch is already running."""
+    store = get_store()
+    key = f"watch:{watch_id}"
+    if not store.try_lock(key, 120):
+        return False
+    try:
+        with db_session() as db:
+            try:
+                check_watch(db, watch_id)
+            except Exception:
+                log.exception("watch %s: check failed", watch_id)
+                db.rollback()
+                w = db.get(Watch, watch_id)
+                if w:
+                    w.last_error = "unexpected_error"
+                    w.last_checked_at = utcnow()
+                    db.commit()
+    finally:
+        store.unlock(key)
+    return True

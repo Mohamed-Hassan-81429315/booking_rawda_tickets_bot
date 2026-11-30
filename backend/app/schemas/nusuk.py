@@ -57,6 +57,7 @@ class WatchOut(BaseModel):
     is_active: bool
     last_checked_at: datetime | None
     last_error: str | None
+    permit_id: int | None = None
     model_config = {"from_attributes": True}
 
 

@@ -24,7 +24,11 @@ class OtpStore(ABC):
         """True if the caller may proceed now; False while still cooling down."""
 
     @abstractmethod
-    def clear_cooldown(self, key: str) -> None: ...
+    def try_lock(self, key: str, ttl: int) -> bool:
+        """Non-blocking lock. True if acquired."""
+
+    @abstractmethod
+    def unlock(self, key: str) -> None: ...
 
     @abstractmethod
     def verify(self, challenge_id: str, value: str) -> bool:
@@ -43,8 +47,11 @@ class RedisOtpStore(OtpStore):
     def cooldown(self, key: str, seconds: int) -> bool:
         return bool(self._r.set(f"cool:{key}", 1, nx=True, ex=seconds))
 
-    def clear_cooldown(self, key: str) -> None:
-        self._r.delete(f"cool:{key}")
+    def try_lock(self, key: str, ttl: int) -> bool:
+        return bool(self._r.set(f"lock:{key}", 1, nx=True, ex=ttl))
+
+    def unlock(self, key: str) -> None:
+        self._r.delete(f"lock:{key}")
 
     def verify(self, challenge_id: str, value: str) -> bool:
         key = f"otp:{challenge_id}"
@@ -66,6 +73,7 @@ class MemoryOtpStore(OtpStore):
     def __init__(self) -> None:
         self._d: dict[str, tuple[str, float, int]] = {}
         self._cool: dict[str, float] = {}
+        self._locks: set[str] = set()
 
     def put(self, challenge_id: str, value: str, ttl: int | None = None) -> None:
         self._d[challenge_id] = (value, time.time() + (ttl or get_settings().otp_ttl_seconds), 0)
@@ -76,8 +84,14 @@ class MemoryOtpStore(OtpStore):
         self._cool[key] = time.time() + seconds
         return True
 
-    def clear_cooldown(self, key: str) -> None:
-        self._cool.pop(key, None)
+    def try_lock(self, key: str, ttl: int) -> bool:
+        if key in self._locks:
+            return False
+        self._locks.add(key)
+        return True
+
+    def unlock(self, key: str) -> None:
+        self._locks.discard(key)
 
     def verify(self, challenge_id: str, value: str) -> bool:
         item = self._d.get(challenge_id)
