@@ -57,3 +57,5 @@ cd frontend && npm run typecheck && npm run build
 | POST | /permits/book | manual booking |
 | GET | /permits · /permits/{id}/qr | permits, QR PNG |
 | GET | /notifications · POST /notifications/read-all | in-app alerts |
+=======
+# booking_rawda_tickets_bot
