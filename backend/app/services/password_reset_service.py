@@ -37,7 +37,8 @@ def request_reset(db: Session, email: str) -> None:
             subject, text, html = reset_otp_email(user.full_name or email.split("@")[0], email, code, minutes)
             mailer.send_email(email, subject, text, html)
         except ProviderError:
-            log.error("password reset email could not be sent")
+            store.clear_cooldown(key)
+            log.error("password reset email could not be sent to %s", email)
     elif s.is_production:
         log.error("SMTP not configured; password reset code not delivered")
     else:

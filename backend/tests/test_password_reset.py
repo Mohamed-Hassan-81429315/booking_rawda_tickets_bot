@@ -23,8 +23,8 @@ def test_email_is_html_with_code_and_name(client, sent_mail):
     client.post(f"{P}/auth/forgot-password", json={"email": EMAIL})
     mail = sent_mail[0]
     code = otp_from(mail)
-    assert code in mail["html"] and "محمد حسن" in mail["html"] and "10 دقائق" in mail["html"]
-    assert mail["subject"].startswith("[الروضة الشريفة]")
+    assert code in mail["html"] and "10 دقائق" in mail["html"] and "href" not in mail["html"]
+    assert "Booking Rawda" in mail["subject"]
 
 
 def test_unknown_email_gets_same_answer_and_no_mail(client, sent_mail):
@@ -57,22 +57,4 @@ def test_session_otp_email_is_html_too(client, auth, sent_mail):
     acc = client.post(f"{P}/accounts", json={"label": "A", "identifier": "owner@x.com"}, headers=auth).json()
     client.post(f"{P}/accounts/{acc['id']}/login/start", headers=auth)
     mail = sent_mail[0]
-    assert otp_from(mail) in mail["html"] and "5 دقائق" in mail["html"] and "نسك" in mail["subject"]
-
-
-def test_reset_button_link_carries_email_and_code_in_fragment(client, sent_mail):
-    from urllib.parse import quote
-
-    _register(client)
-    client.post(f"{P}/auth/forgot-password", json={"email": EMAIL})
-    mail = sent_mail[0]
-    code = otp_from(mail)
-    link = f"/forgot-password?email={quote(EMAIL)}#code={code}"
-    assert link in mail["html"] and link in mail["body"]
-
-
-def test_session_email_button_opens_the_right_account(client, auth, sent_mail):
-    acc = client.post(f"{P}/accounts", json={"label": "A", "identifier": "owner@x.com"}, headers=auth).json()
-    client.post(f"{P}/accounts/{acc['id']}/login/start", headers=auth)
-    mail = sent_mail[0]
-    assert f"/accounts#account={acc['id']}&amp;code={otp_from(mail)}" in mail["html"]
+    assert otp_from(mail) in mail["html"] and "5 دقائق" in mail["html"] and "Booking Rawda" in mail["subject"]

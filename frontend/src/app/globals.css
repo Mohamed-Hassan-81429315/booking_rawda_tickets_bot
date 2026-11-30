@@ -32,6 +32,7 @@
     --destructive: 10 70% 64%;
     --brand: 168 45% 11%;
   }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
   input::-ms-reveal, input::-ms-clear { display: none; }
   body { @apply bg-background font-sans text-foreground antialiased transition-colors duration-200; }
   :focus-visible { @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-background; }

@@ -24,6 +24,9 @@ class OtpStore(ABC):
         """True if the caller may proceed now; False while still cooling down."""
 
     @abstractmethod
+    def clear_cooldown(self, key: str) -> None: ...
+
+    @abstractmethod
     def verify(self, challenge_id: str, value: str) -> bool:
         """One-time check. Wrong guesses are counted; the code dies after MAX_ATTEMPTS or on success."""
 
@@ -39,6 +42,9 @@ class RedisOtpStore(OtpStore):
 
     def cooldown(self, key: str, seconds: int) -> bool:
         return bool(self._r.set(f"cool:{key}", 1, nx=True, ex=seconds))
+
+    def clear_cooldown(self, key: str) -> None:
+        self._r.delete(f"cool:{key}")
 
     def verify(self, challenge_id: str, value: str) -> bool:
         key = f"otp:{challenge_id}"
@@ -69,6 +75,9 @@ class MemoryOtpStore(OtpStore):
             return False
         self._cool[key] = time.time() + seconds
         return True
+
+    def clear_cooldown(self, key: str) -> None:
+        self._cool.pop(key, None)
 
     def verify(self, challenge_id: str, value: str) -> bool:
         item = self._d.get(challenge_id)

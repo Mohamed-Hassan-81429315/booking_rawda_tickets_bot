@@ -1,0 +1,142 @@
+.
+├── backend
+│   ├── alembic
+│   │   ├── versions
+│   │   │   ├── 0001_initial_schema.py
+│   │   │   ├── 0002_user_full_name.py
+│   │   │   └── 0003_notification_payload.py
+│   │   ├── env.py
+│   │   └── script.py.mako
+│   ├── app
+│   │   ├── api
+│   │   │   ├── routers
+│   │   │   │   ├── accounts.py
+│   │   │   │   ├── auth.py
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── permits.py
+│   │   │   │   └── watches.py
+│   │   │   ├── deps.py
+│   │   │   └── __init__.py
+│   │   ├── core
+│   │   │   ├── config.py
+│   │   │   ├── __init__.py
+│   │   │   ├── logging.py
+│   │   │   └── security.py
+│   │   ├── db
+│   │   │   ├── base.py
+│   │   │   ├── __init__.py
+│   │   │   └── session.py
+│   │   ├── models
+│   │   │   ├── __init__.py
+│   │   │   ├── nusuk.py
+│   │   │   └── user.py
+│   │   ├── schemas
+│   │   │   ├── auth.py
+│   │   │   ├── __init__.py
+│   │   │   └── nusuk.py
+│   │   ├── services
+│   │   │   ├── providers
+│   │   │   │   ├── base.py
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── mock.py
+│   │   │   │   └── official.py
+│   │   │   ├── account_service.py
+│   │   │   ├── booking_service.py
+│   │   │   ├── email_templates.py
+│   │   │   ├── errors.py
+│   │   │   ├── __init__.py
+│   │   │   ├── mailer.py
+│   │   │   ├── notification_service.py
+│   │   │   ├── otp_store.py
+│   │   │   ├── password_reset_service.py
+│   │   │   ├── qr_service.py
+│   │   │   └── watch_service.py
+│   │   ├── workers
+│   │   │   ├── celery_app.py
+│   │   │   ├── __init__.py
+│   │   │   └── tasks.py
+│   │   ├── __init__.py
+│   │   └── main.py
+│   ├── tests
+│   │   ├── conftest.py
+│   │   ├── __init__.py
+│   │   ├── test_api.py
+│   │   ├── test_mailer.py
+│   │   ├── test_password_reset.py
+│   │   └── test_qr.py
+│   ├── alembic.ini
+│   ├── celerybeat-schedule
+│   ├── Dockerfile
+│   ├── .env
+│   ├── .env.example
+│   ├── .gitignore
+│   └── requirements.txt
+├── frontend
+│   ├── public
+│   │   └── images
+│   │       └── rawdah.jpg
+│   ├── src
+│   │   ├── app
+│   │   │   ├── (app)
+│   │   │   │   ├── accounts
+│   │   │   │   │   └── page.tsx
+│   │   │   │   ├── dashboard
+│   │   │   │   │   └── page.tsx
+│   │   │   │   ├── permits
+│   │   │   │   │   └── page.tsx
+│   │   │   │   ├── watches
+│   │   │   │   │   └── page.tsx
+│   │   │   │   └── layout.tsx
+│   │   │   ├── forgot-password
+│   │   │   │   └── page.tsx
+│   │   │   ├── login
+│   │   │   │   └── page.tsx
+│   │   │   ├── register
+│   │   │   │   └── page.tsx
+│   │   │   ├── globals.css
+│   │   │   ├── layout.tsx
+│   │   │   ├── page.tsx
+│   │   │   └── providers.tsx
+│   │   ├── components
+│   │   │   ├── ui
+│   │   │   │   ├── badge.tsx
+│   │   │   │   ├── button.tsx
+│   │   │   │   ├── card.tsx
+│   │   │   │   ├── input.tsx
+│   │   │   │   └── label.tsx
+│   │   │   ├── brand-panel.tsx
+│   │   │   ├── confirm-dialog.tsx
+│   │   │   ├── error-text.tsx
+│   │   │   ├── notifications-panel.tsx
+│   │   │   ├── password-generator.tsx
+│   │   │   ├── password-input.tsx
+│   │   │   ├── password-meter.tsx
+│   │   │   ├── submit-button.tsx
+│   │   │   └── theme-toggle.tsx
+│   │   ├── hooks
+│   │   │   ├── use-api.ts
+│   │   │   └── use-auth-redirect.ts
+│   │   ├── lib
+│   │   │   ├── api.ts
+│   │   │   ├── password.ts
+│   │   │   ├── types.ts
+│   │   │   └── utils.ts
+│   │   └── store
+│   │       └── auth.ts
+│   ├── components.json
+│   ├── .env.example
+│   ├── .env.local
+│   ├── .gitignore
+│   ├── next.config.mjs
+│   ├── next-env.d.ts
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── postcss.config.mjs
+│   ├── tailwind.config.ts
+│   ├── tsconfig.json
+│   └── tsconfig.tsbuildinfo
+├── docker-compose.yml
+├── PROJECT_ARCHITECTURE.txt
+└── README.md
+
+33 directories, 107 files
