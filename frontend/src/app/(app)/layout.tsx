@@ -3,6 +3,7 @@ import { CalendarSearch, LayoutDashboard, LogOut, QrCode, UserRound } from "luci
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { SidebarUser } from "@/components/sidebar-user";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useMe } from "@/hooks/use-api";
 import { cn } from "@/lib/utils";
@@ -21,7 +22,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const path = usePathname();
   const me = useMe();
-  const greeting = me.data?.full_name ?? me.data?.email ?? "";
+  const name = me.data?.full_name ?? me.data?.email?.split("@")[0] ?? "";
 
   useEffect(() => setMounted(true), []);
   useEffect(() => {
@@ -32,10 +33,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen md:flex">
-      <aside className="hidden w-60 shrink-0 flex-col border-e border-border bg-card p-4 md:flex">
-        <p className="px-2 text-lg font-bold text-primary">الروضة الشريفة</p>
-        <p className="mb-6 truncate px-2 text-sm text-muted-foreground">{greeting}</p>
-        <nav className="flex flex-1 flex-col gap-1" aria-label="التنقل الرئيسي">
+      <aside className="hidden w-60 shrink-0 flex-col border-e border-border bg-card p-4 md:sticky md:top-0 md:flex md:h-screen">
+        <p className="mb-6 px-2 text-lg font-bold text-primary">الروضة الشريفة</p>
+                <nav className="flex flex-1 flex-col gap-1" aria-label="التنقل الرئيسي">
           {NAV.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href} aria-current={path === href ? "page" : undefined}
               className={cn("flex items-center gap-3 rounded-md px-3 py-2 text-sm", path === href ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
@@ -43,14 +43,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </Link>
           ))}
         </nav>
-        <div className="flex items-center justify-between">
-          <button onClick={logout} className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted">
-            <LogOut className="h-4 w-4" /> تسجيل الخروج
-          </button>
-          <ThemeToggle />
-        </div>
+        <SidebarUser name={name} email={me.data?.email} onLogout={logout} />
       </aside>
-      <div className="flex-1">
+      <div className="min-w-0 flex-1">
         <header className="flex items-center justify-between border-b border-border bg-card px-4 py-2 md:hidden">
           <span className="font-bold text-primary">الروضة الشريفة</span>
           <div className="flex items-center gap-1">
