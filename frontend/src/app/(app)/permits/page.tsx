@@ -104,16 +104,28 @@ function ShareDialog({ p, name, qrUrl, onClose }: { p: Permit; name: string; qrU
     } catch { /* user cancelled */ }
   };
 
-  // Website intents cannot attach files: copy the image to the clipboard, open the app with the caption,
+  // Fallback (browser cannot share files): website intents cannot attach files, so copy the image to the clipboard, open the app with the caption,
   // and tell the person to paste. Falls back to downloading the image when the clipboard is blocked.
   const viaApp = (url: string, sameTab = false) => {
+    // Preferred: attach the image itself (works where the browser can share files, e.g. phones, Chrome/Edge on Windows).
+    const f = file();
+    if (f && typeof navigator.canShare === "function" && navigator.canShare({ files: [f] })) {
+      navigator.share({ files: [f], title: "تصريح الروضة", text }).then(onClose, () => { /* cancelled */ });
+      return;
+    }
     const copying = blob && "ClipboardItem" in window
       ? navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(() => true, () => false)
       : Promise.resolve(false);
     if (sameTab) window.location.href = url; else window.open(url, "_blank", "noopener,noreferrer");
     copying.then(async (ok) => {
+      const insecure = typeof window !== "undefined" && !window.isSecureContext;
       if (ok) setNote("تم نسخ صورة التصريح. الصقها (Ctrl+V) في المحادثة ثم أرسلها.");
-      else if (qrUrl) { await downloadPermit(p, name, qrUrl); setNote("تم تنزيل صورة التصريح. أرفقها في المحادثة."); }
+      else if (qrUrl) {
+        await downloadPermit(p, name, qrUrl);
+        setNote(insecure
+          ? "تم تنزيل صورة التصريح لأن المتصفح يمنع إرفاق الصور على اتصال غير آمن (http). أرفقها يدويًا من المعرض، أو افتح الموقع عبر https لتُرفق تلقائيًا."
+          : "تم تنزيل صورة التصريح. أرفقها في المحادثة.");
+      }
     });
   };
 
