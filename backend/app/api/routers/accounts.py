@@ -1,5 +1,5 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
-from sqlalchemy import func, or_, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -23,15 +23,12 @@ def create_account(body: AccountCreate, user: User = Depends(current_user), db: 
     label = body.label.strip()
     identifier = str(body.identifier).strip().lower()
     matching_accounts = db.execute(
-        select(NusukAccount.label, NusukAccount.identifier).where(
-            NusukAccount.user_id == user.id,
-            or_(
-                func.lower(func.trim(NusukAccount.label)) == label.lower(),
-                func.lower(NusukAccount.identifier) == identifier,
-            ),
-        )
+        select(NusukAccount.label, NusukAccount.identifier).where(NusukAccount.user_id == user.id)
     ).all()
-    duplicate_label = any(existing_label.strip().lower() == label.lower() for existing_label, _ in matching_accounts)
+    duplicate_label = any(
+        _normalize_account_label(existing_label) == _normalize_account_label(label)
+        for existing_label, _ in matching_accounts
+    )
     duplicate_identifier = any(existing_identifier.lower() == identifier for _, existing_identifier in matching_accounts)
     if duplicate_label or duplicate_identifier:
         raise _duplicate_account_error(duplicate_label, duplicate_identifier)
@@ -54,12 +51,16 @@ def create_account(body: AccountCreate, user: User = Depends(current_user), db: 
 
 def _duplicate_account_error(duplicate_label: bool, duplicate_identifier: bool) -> HTTPException:
     if duplicate_label and duplicate_identifier:
-        detail = "اسم الحساب والبريد الإلكتروني مستخدمان بالفعل. جرّب اسمًا أو بريدًا إلكترونيًا مختلفًا."
+        detail = "هذا الحساب موجود بالفعل بهذا الاسم والبريد. استخدم اسمًا أو بريدًا إلكترونيًا مختلفًا."
     elif duplicate_label:
-        detail = "اسم الحساب مستخدم بالفعل. جرّب اسمًا مختلفًا."
+        detail = "هذا الحساب موجود بالفعل بهذا الاسم. استخدم اسمًا مختلفًا."
     else:
-        detail = "البريد الإلكتروني مستخدم بالفعل. جرّب بريدًا إلكترونيًا مختلفًا."
+        detail = "هذا البريد الإلكتروني مستخدم بالفعل. استخدم بريدًا إلكترونيًا مختلفًا."
     return HTTPException(status_code=409, detail=detail)
+
+
+def _normalize_account_label(label: str) -> str:
+    return " ".join(label.split()).lower()
 
 
 @router.delete("/{account_id}", status_code=204)

@@ -78,14 +78,14 @@ def test_account_name_and_email_must_be_unique_per_user(client, auth):
             headers=auth,
         )
 
-    assert create("Primary", "first@example.com").status_code == 201
+    assert create("Primary Account", "first@example.com").status_code == 201
     duplicate_email = create("Secondary", "FIRST@example.com")
     assert duplicate_email.status_code == 409
     assert "بريدًا إلكترونيًا مختلفًا" in duplicate_email.json()["detail"]
 
-    duplicate_name = create(" primary ", "second@example.com")
+    duplicate_name = create("  primary   account  ", "second@example.com")
     assert duplicate_name.status_code == 409
-    assert "اسمًا مختلفًا" in duplicate_name.json()["detail"]
+    assert "هذا الحساب موجود بالفعل بهذا الاسم" in duplicate_name.json()["detail"]
 
     other_user = client.post(
         f"{P}/auth/register",

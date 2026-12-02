@@ -1,3 +1,4 @@
+import re
 from datetime import date, datetime
 from typing import Literal, Self
 
@@ -13,7 +14,7 @@ class AccountCreate(BaseModel):
     @field_validator("label", mode="before")
     @classmethod
     def trim_label(cls, value: str) -> str:
-        return value.strip() if isinstance(value, str) else value
+        return re.sub(r"\s+", " ", value).strip() if isinstance(value, str) else value
 
 
 class AccountOut(BaseModel):
