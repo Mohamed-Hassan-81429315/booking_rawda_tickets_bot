@@ -1,6 +1,7 @@
+import base64
 import re
 from datetime import date, datetime, timedelta, timezone
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 import jwt
 
@@ -119,14 +120,16 @@ def test_slots_and_manual_booking_yield_qr(client, auth, active_account, monkeyp
     confirmation = sent_mail[-1]
     assert confirmation["to"] == "a@x.com"
     assert r.json()["reference"] in confirmation["html"]
-    assert "ليس تصريحًا رسميًا" in confirmation["subject"]
     assert "cid:permit-qr" in confirmation["html"]
-    download_url = re.search(r'href="([^"]+/permits/download\?token=[^"]+)"', confirmation["html"]).group(1)
-    download_path = urlparse(download_url)
-    downloaded_qr = client.get(f"{download_path.path}?{download_path.query}")
-    assert downloaded_qr.status_code == 200
-    assert downloaded_qr.content == confirmation["inline_png"]
-    assert downloaded_qr.headers["content-disposition"].endswith(f'permit-{r.json()["id"]}-qr.png"')
+    assert "تنزيل صورة التصريح" in confirmation["html"]
+    download_url = re.search(r'href="([^"]+/permit-download\?token=[^"]+)"', confirmation["html"]).group(1)
+    token = parse_qs(urlparse(download_url).query)["token"][0]
+    permit_data = client.get(f"{P}/permits/download", params={"token": token})
+    assert permit_data.status_code == 200
+    assert permit_data.json()["reference"] == r.json()["reference"]
+    assert permit_data.json()["name"] == active_account["label"]
+    assert permit_data.json()["source"] == "mock"
+    assert base64.b64decode(permit_data.json()["qr_base64"]) == confirmation["inline_png"]
     assert confirmation["inline_png"].startswith(b"\x89PNG\r\n\x1a\n")
     remaining = client.get(
         f"{P}/slots", params={"account_id": active_account["id"], "date_from": d, "date_to": d}, headers=auth

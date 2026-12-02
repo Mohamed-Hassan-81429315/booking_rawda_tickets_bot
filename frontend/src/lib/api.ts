@@ -41,3 +41,12 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
 export async function apiBlob(path: string): Promise<Blob> {
   return (await raw(path)).blob();
 }
+
+export async function publicApi<T>(path: string): Promise<T> {
+  const res = await fetch(`${BASE}/api/v1${path}`, { cache: "no-store" });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(res.status, errorMessage(body, res.status));
+  }
+  return (await res.json()) as T;
+}

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ErrorText } from "@/components/error-text";
 import { Button } from "@/components/ui/button";
 import { useAccounts, usePermits, useQrBlob } from "@/hooks/use-api";
+import { buildPermitCardBlob } from "@/lib/permit-card";
 import type { Account, Permit } from "@/lib/types";
 import { PERIOD_AR, cn, shortDate } from "@/lib/utils";
 
@@ -11,46 +12,11 @@ function permitText(p: Permit, name: string) {
   return `هذا هو تصريح ${name} يوم ${shortDate(p.slot_date)} ${PERIOD_AR[p.slot_period] ?? p.slot_period} لعدد ${p.visitors} زائر`;
 }
 
-function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = src;
-  });
-}
-
-/** Renders a clean permit card (name, date, QR, reference) to a PNG blob. */
-async function buildCardBlob(p: Permit, name: string, qrUrl: string): Promise<Blob> {
-  const W = 720, H = 960, dpr = 2;
-  const c = document.createElement("canvas");
-  c.width = W * dpr; c.height = H * dpr;
-  const g = c.getContext("2d")!;
-  g.scale(dpr, dpr);
-  const font = getComputedStyle(document.body).fontFamily || "sans-serif";
-  g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
-  g.fillStyle = "#14403a"; g.fillRect(0, 0, W, 120);
-  g.textAlign = "center"; g.direction = "rtl";
-  g.fillStyle = "#ffffff"; g.font = `700 38px ${font}`;
-  g.fillText("تصريح الروضة الشريفة", W / 2, 76);
-  g.fillStyle = "#14403a"; g.font = `700 44px ${font}`;
-  g.fillText(name.toUpperCase(), W / 2, 200, W - 80);
-  g.fillStyle = "#5b6b67"; g.font = `500 28px ${font}`;
-  g.fillText(`${shortDate(p.slot_date)} · ${PERIOD_AR[p.slot_period] ?? p.slot_period} · ${p.visitors} زائر`, W / 2, 252, W - 80);
-  const img = await loadImage(qrUrl);
-  g.strokeStyle = "#d5dcd9"; g.lineWidth = 2;
-  g.strokeRect(110, 300, 500, 500);
-  g.drawImage(img, 130, 320, 460, 460);
-  g.direction = "ltr"; g.fillStyle = "#5b6b67"; g.font = "500 28px ui-monospace, monospace";
-  g.fillText(p.reference, W / 2, 870);
-  return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("toBlob"))), "image/png"));
-}
-
 async function downloadPermit(p: Permit, name: string, qrUrl: string | undefined) {
   if (!qrUrl) return;
   let href = qrUrl, revoke = false;
   try {
-    href = URL.createObjectURL(await buildCardBlob(p, name, qrUrl));
+    href = URL.createObjectURL(await buildPermitCardBlob(p, name, qrUrl));
     revoke = true;
   } catch { /* fall back to the raw QR image */ }
   const a = document.createElement("a");
@@ -85,7 +51,7 @@ function ShareDialog({ p, name, qrUrl, onClose }: { p: Permit; name: string; qrU
 
   useEffect(() => {
     let alive = true;
-    if (qrUrl) buildCardBlob(p, name, qrUrl).then((b) => alive && setBlob(b)).catch(() => {});
+    if (qrUrl) buildPermitCardBlob(p, name, qrUrl).then((b) => alive && setBlob(b)).catch(() => {});
     return () => { alive = false; };
   }, [p, name, qrUrl]);
   useEffect(() => {

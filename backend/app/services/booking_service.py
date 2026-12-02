@@ -60,7 +60,7 @@ def _send_booking_email(db: Session, permit: Permit, acc: NusukAccount, qr_png: 
         token = create_permit_qr_download_token(permit.id, user.id)
         download_url = (
             f"{settings.frontend_url.rstrip('/')}/permit-download"
-            f"#token={quote(token, safe='')}"
+            f"?token={quote(token, safe='')}"
         )
     elif qr_png and settings.is_production:
         log.warning("Permit download button omitted for permit %s: FRONTEND_URL must use HTTPS", permit.id)

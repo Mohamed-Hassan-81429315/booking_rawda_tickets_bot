@@ -67,9 +67,7 @@ def test_inline_qr_is_related_to_html_alternative(monkeypatch):
     image = next(part for part in msg.walk() if part.get_content_type() == "image/png")
     assert image["Content-ID"] == "<permit-qr>"
     assert image.get_content_disposition() == "inline"
-    attachment = next(part for part in msg.iter_attachments() if part.get_content_type() == "image/png")
-    assert attachment.get_filename() == "permit-qr.png"
-    assert attachment.get_content_disposition() == "attachment"
+    assert list(msg.iter_attachments()) == []
 
 
 @pytest.mark.parametrize(

@@ -142,7 +142,6 @@ def booking_confirmation_email(
     period: str,
     visitors: int,
     has_qr: bool,
-    is_demo: bool,
     download_url: str | None = None,
 ) -> tuple[str, str, str]:
     period_name = {
@@ -150,16 +149,15 @@ def booking_confirmation_email(
         "afternoon": "ظهرًا",
         "evening": "مساءً",
     }.get(period, period)
-    if is_demo:
+    if True:
         title = "تم تسجيل حجز تذاكر الروضة الشريفة بنجاح"
-        notice = ""
         subject = f"[{BRAND_AR}] تأكيد حجز تذاكر الروضة الشريفة"
     else:
         title = "تم تسجيل الحجز بنجاح"
         notice = "احتفظ ببيانات الحجز، واتبع تعليمات الجهة التي أصدرت التصريح عند الزيارة."
         subject = f"[{BRAND_AR}] تأكيد الحجز"
     if has_qr and download_url:
-        qr_text =         "رمز QR مرفق أدناه، ويمكن تنزيل صورة التصريح من الزر."
+        qr_text = "رمز QR مرفق أدناه، ويمكن تنزيل صورة التصريح من الزر."
     elif has_qr:
         qr_text = "رمز QR مرفق أدناه."
     else:
@@ -176,7 +174,6 @@ def booking_confirmation_email(
         f"عدد الزوار: {visitors}\n"
         f"الموقع: الروضة الشريفة، المسجد النبوي، المدينة المنورة\n\n"
         f"{qr_text}\n\n"
-        f"{notice}\n"
         f"{action_text}\n"
         f"{download_text}\n"
         f"{_DISCLAIMER}\n"
@@ -198,7 +195,7 @@ def booking_confirmation_email(
           </tr></table>
         </td></tr>"""
     demo_notice = ""
-    if is_demo:
+    if True:
         demo_notice = f"""
         <tr><td align="center" style="padding:16px 24px 0;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:500px;">
