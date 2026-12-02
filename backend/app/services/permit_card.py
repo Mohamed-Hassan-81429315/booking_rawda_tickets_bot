@@ -66,14 +66,16 @@ def render_permit_card(
         "white",
     )
 
-    name_font = _font(arabic_bold, fallback_bold, 88)
     display_name = name.strip().upper() or "—"
     name_direction = "rtl" if any("\u0600" <= char <= "\u06ff" for char in display_name) else "ltr"
+    name_font_path = arabic_bold if name_direction == "rtl" else fallback_bold
+    name_fallback = fallback_bold if name_direction == "rtl" else arabic_bold
+    name_font = _font(name_font_path, name_fallback, 88)
     while (
         draw.textbbox((0, 0), display_name, font=name_font, direction=name_direction)[2] > _WIDTH - 160
         and name_font.size > 48
     ):
-        name_font = _font(arabic_bold, fallback_bold, name_font.size - 4)
+        name_font = _font(name_font_path, name_fallback, name_font.size - 4)
     while draw.textbbox((0, 0), display_name, font=name_font, direction=name_direction)[2] > _WIDTH - 160:
         display_name = display_name[:-1]
     draw.text(
@@ -88,7 +90,7 @@ def render_permit_card(
 
     date_text = (
         f"{_WEEKDAYS[slot_date.weekday()]}، {slot_date.day} "
-        f"{_MONTHS[slot_date.month - 1]} · {_PERIODS.get(period, period)} · {visitors} زائر"
+        f"{_MONTHS[slot_date.month - 1]}، {_PERIODS.get(period, period)}، {visitors} زائر"
     )
     _draw_centered_arabic(draw, date_text, 510, _font(arabic, fallback, 56), _MUTED)
 
@@ -97,7 +99,6 @@ def render_permit_card(
         draw.rounded_rectangle((310, 560, 1130, 640), radius=16, fill="#fff3dc", outline="#e8c77d", width=2)
         _draw_centered_arabic(
             draw,
-            "تصريح تم إنشاؤه من نسك",
             600,
             _font(arabic_bold, fallback_bold, 34),
             "#684c12",
