@@ -1,7 +1,7 @@
 import { BellRing, KeyRound, LockKeyhole, QrCode, ShieldCheck, Sparkles, UserRound, Zap } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { SiteHeader } from "@/components/landing/site-header";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
@@ -34,19 +34,7 @@ const STEPS = [
 export default function AboutPage() {
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-10 border-b border-border bg-background/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5">
-          <Link href="/about" className="flex items-center gap-2 font-bold">
-            <span className="grid h-8 w-8 place-items-center rounded-lg text-white" style={{ background: "hsl(var(--brand))" }} aria-hidden>ر</span>
-            الروضة الشريفة
-          </Link>
-          <nav className="flex items-center gap-1" aria-label="التنقل">
-            <ThemeToggle />
-            <Button asChild variant="ghost" size="sm"><Link href="/login">تسجيل الدخول</Link></Button>
-            <Button asChild size="sm"><Link href="/register">ابدأ الآن</Link></Button>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main>
         <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-14 lg:grid-cols-[1.1fr_0.9fr] lg:py-20">
