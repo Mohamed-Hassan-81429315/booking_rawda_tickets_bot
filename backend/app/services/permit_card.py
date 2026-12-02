@@ -99,6 +99,7 @@ def render_permit_card(
         draw.rounded_rectangle((310, 560, 1130, 640), radius=16, fill="#fff3dc", outline="#e8c77d", width=2)
         _draw_centered_arabic(
             draw,
+          "تصريح تم إنشاؤه من نسك",
             600,
             _font(arabic_bold, fallback_bold, 34),
             "#684c12",
@@ -106,9 +107,10 @@ def render_permit_card(
         qr_top = 700
 
     with Image.open(io.BytesIO(qr_png)) as qr:
-        qr = qr.convert("RGB").resize((920, 920), Image.Resampling.NEAREST)
-    draw.rectangle((220, qr_top, 1220, qr_top + 1000), outline="#d5dcd9", width=4)
-    image.paste(qr, (260, qr_top + 40))
+        qr = qr.convert("RGB").resize((qr.width * 4, qr.height * 4), Image.Resampling.NEAREST)
+    frame = (220, qr_top, 1220, qr_top + 1000)
+    draw.rectangle(frame, outline="#d5dcd9", width=4)
+    image.paste(qr, (_WIDTH // 2 - qr.width // 2, qr_top + (1000 - qr.height) // 2))
 
     reference_font = _font(
         "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
