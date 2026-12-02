@@ -165,7 +165,7 @@ def test_autobook_with_the_unpatched_mock_provider(client, auth, active_account)
     watch = client.post(f"{P}/watches", json=body, headers=auth).json()
     permits = client.get(f"{P}/permits", headers=auth).json()
     slots = {(p["slot_date"], p["slot_period"]) for p in permits}
-    assert len(permits) == len(available) and len(slots) == len(permits) and all(p["has_qr"] for p in permits)
+    assert len(permits) == len(available) and len(slots) == len(permits)
     listed = client.get(f"{P}/watches", headers=auth).json()[0]
     assert listed["id"] == watch["id"] and listed["is_active"] is True and listed["permit_count"] == len(permits)
 

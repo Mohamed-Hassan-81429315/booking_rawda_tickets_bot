@@ -107,6 +107,41 @@ def test_slots_and_manual_booking_yield_qr(client, auth, active_account, monkeyp
     assert qr.status_code == 200 and qr.content.startswith(b"\x89PNG")
 
 
+def test_booking_email_failure_does_not_hide_successful_booking(client, auth, active_account, monkeypatch):
+    from app.services import mailer
+    from app.services.errors import ProviderError
+    from app.services.providers import get_provider
+    from app.services.providers.base import Slot
+
+    d = date.today() + timedelta(days=1)
+    monkeypatch.setattr(
+        get_provider().__class__,
+        "list_slots",
+        lambda self, token, date_from, date_to: [Slot(f"{d}:morning", d, "morning", 2)],
+    )
+
+    def fail_email(*args, **kwargs):
+        raise ProviderError("mail unavailable")
+
+    monkeypatch.setattr(mailer, "send_email", fail_email)
+    r = client.post(
+        f"{P}/permits/book",
+        json={
+            "account_id": active_account["id"],
+            "slot_id": f"{d}:morning",
+            "date": str(d),
+            "period": "morning",
+            "visitors": 1,
+        },
+        headers=auth,
+    )
+
+    assert r.status_code == 201 and r.json()["status"] == "confirmed"
+    assert client.get(f"{P}/permits", headers=auth).json()[0]["id"] == r.json()["id"]
+    errors = [n for n in client.get(f"{P}/notifications", headers=auth).json() if n["kind"] == "error"]
+    assert any("تعذّر إرسال بريد التأكيد" in n["message"] for n in errors)
+
+
 def test_monitor_notifies_once_and_auto_books(client, auth, active_account, monkeypatch):
     from app.services import watch_service
     from app.services.providers.base import Slot
