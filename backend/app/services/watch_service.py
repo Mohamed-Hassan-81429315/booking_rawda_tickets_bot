@@ -26,23 +26,29 @@ def matches(watch: Watch, slot: Slot) -> bool:
     )
 
 
+def _session_lost(db: Session, watch: Watch, acc: NusukAccount) -> None:
+    """The Nusuk session ended: pause the watch once and tell the owner. Logging in again resumes it."""
+    mark_expired(db, acc)
+    watch.is_active = False
+    watch.last_error = "session_expired"
+    notify(
+        db, watch.user_id, "session_expired", f"انتهت جلسة الحساب «{acc.label}». سجّل الدخول من جديد.",
+        {"account": acc.label},
+    )
+    db.commit()
+
+
 def check_watch(db: Session, watch_id: int) -> None:
     watch = db.get(Watch, watch_id)
     if not watch or not watch.is_active:
         return
     acc = db.get(NusukAccount, watch.account_id)
+    prev_error = watch.last_error  # so the same error is not notified again on every 30s cycle
     try:
         token = session_token(db, acc)
         slots = get_provider().list_slots(token, watch.date_from, watch.date_to)
     except SessionExpired:
-        mark_expired(db, acc)
-        watch.is_active = False
-        watch.last_error = "session_expired"
-        notify(
-            db, watch.user_id, "session_expired", f"انتهت جلسة الحساب «{acc.label}». سجّل الدخول من جديد.",
-            {"account": acc.label},
-        )
-        db.commit()
+        _session_lost(db, watch, acc)
         return
     except ProviderError as exc:
         watch.last_error = exc.detail[:255]
@@ -82,19 +88,26 @@ def check_watch(db: Session, watch_id: int) -> None:
                 return
             except SlotUnavailable:
                 log.info("watch %s: slot %s taken before booking, trying next", watch.id, slot.id)
+            except SessionExpired:  # session ended between listing and booking: pause once, resume on re-login
+                _session_lost(db, watch, acc)
+                return
             except ServiceError as exc:
-                notify(db, watch.user_id, "error", f"فشل الحجز التلقائي: {exc.detail}")
+                if prev_error != exc.detail[:255]:
+                    notify(db, watch.user_id, "error", f"فشل الحجز التلقائي: {exc.detail}")
                 watch.last_error = exc.detail[:255]
                 db.commit()
                 return
             except Exception:  # never fail silently
                 log.exception("watch %s: unexpected error while auto-booking", watch.id)
                 db.rollback()
-                notify(db, watch.user_id, "error", "تعذّر الحجز التلقائي بسبب خطأ غير متوقع. راجع سجل الخادم.")
+                if prev_error != "unexpected_error":
+                    notify(db, watch.user_id, "error", "تعذّر الحجز التلقائي بسبب خطأ غير متوقع. راجع سجل الخادم.")
                 watch.last_error = "unexpected_error"
                 db.commit()
                 return
-        notify(db, watch.user_id, "error", "المواعيد المتاحة حُجزت قبل إتمام الحجز. ستستمر المراقبة.")
+        if prev_error != "slots_taken":
+            notify(db, watch.user_id, "error", "المواعيد المتاحة حُجزت قبل إتمام الحجز. ستستمر المراقبة.")
+        watch.last_error = "slots_taken"
         db.commit()
 
 

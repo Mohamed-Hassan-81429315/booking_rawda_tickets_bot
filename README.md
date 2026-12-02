@@ -34,18 +34,9 @@ OTP: the code is emailed through SMTP (MAIL_* in backend/.env). With no SMTP con
 
 ## Tests
 ```bash
-cd backend && pytest -q          # backend tests (SQLite file, no services needed)
+cd backend && pytest -q          # 9 tests (SQLite in-memory-file, no services needed)
 cd frontend && npm run typecheck && npm run build
 ```
-
-## Email (OTP and password reset)
-Set `MAIL_HOST`, `MAIL_PORT` (587), `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` in `backend/.env` (Gmail needs an app password, pasted without spaces), then restart uvicorn: the file is read only at startup.
-Check it any time from `backend/` with the virtualenv active:
-```bash
-python -m scripts.check_email                  # test email to MAIL_USERNAME
-python -m scripts.check_email manager@example.com
-```
-Never commit `backend/.env`.
 
 ## Deploy
 **Backend** (Railway/Render/Fly/VPS, not Vercel): deploy `backend/` with its Dockerfile (runs migrations, then uvicorn). Provision managed PostgreSQL and Redis. Run two more services from the same image: worker `celery -A app.workers.celery_app worker -l info` and beat `celery -A app.workers.celery_app beat -l info`. Set env vars from `.env.example` with `ENV=production`, `CORS_ORIGINS=["https://<your-app>.vercel.app"]`, `ALLOW_REGISTRATION=false` after creating your users.
@@ -66,3 +57,5 @@ Never commit `backend/.env`.
 | POST | /permits/book | manual booking |
 | GET | /permits · /permits/{id}/qr | permits, QR PNG |
 | GET | /notifications · POST /notifications/read-all | in-app alerts |
+=======
+# booking_rawda_tickets_bot

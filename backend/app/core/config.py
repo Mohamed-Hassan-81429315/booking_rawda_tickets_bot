@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     nusuk_api_base_url: str = ""
     nusuk_api_key: str = ""
     monitor_interval_seconds: int = 30
+    mock_session_hours: int = 24
     otp_ttl_seconds: int = 300
     reset_otp_ttl_seconds: int = 600
     reset_resend_seconds: int = 60

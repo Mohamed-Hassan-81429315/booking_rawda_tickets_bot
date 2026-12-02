@@ -2,7 +2,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routers import accounts, auth, meta, permits, watches
+from app.api.routers import accounts, auth, permits, watches
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.services.errors import ServiceError
@@ -32,7 +32,7 @@ async def service_error_handler(_: Request, exc: ServiceError) -> JSONResponse:
 
 
 api = APIRouter(prefix="/api/v1")
-for r in (meta.router, auth.router, accounts.router, watches.router, permits.router):
+for r in (auth.router, accounts.router, watches.router, permits.router):
     api.include_router(r)
 app.include_router(api)
 

@@ -22,11 +22,6 @@ def _key(email: str) -> str:
 def request_reset(db: Session, email: str) -> None:
     """Email a one-time code. Silent for unknown emails and during the resend cooldown."""
     s = get_settings()
-    if not mailer.smtp_configured():
-        log.error("SMTP is not configured (MAIL_HOST / MAIL_FROM_ADDRESS): password reset emails cannot be sent")
-        if not s.is_production:
-            raise ProviderError("إعدادات البريد غير مكتملة. أضف MAIL_* في backend/.env ثم أعد تشغيل الخادم.")
-        return
     user = db.scalar(select(User).where(User.email == email))
     if not user or not user.is_active:
         log.info("password reset requested for an unknown or inactive email: no mail sent")
@@ -39,13 +34,18 @@ def request_reset(db: Session, email: str) -> None:
     code = f"{secrets.randbelow(10**6):06d}"
     store.put(key, digest(key, code), s.reset_otp_ttl_seconds)
     minutes = s.reset_otp_ttl_seconds // 60
-    try:
-        subject, text, html = reset_otp_email(user.full_name or email.split("@")[0], email, code, minutes)
-        mailer.send_email(email, subject, text, html)
-    except ProviderError:
-        log.error("password reset email could not be sent")
-        if not s.is_production:
-            raise  # in development show the real cause instead of pretending it worked
+    if mailer.smtp_configured():
+        try:
+            subject, text, html = reset_otp_email(user.full_name or email.split("@")[0], email, code, minutes)
+            mailer.send_email(email, subject, text, html)
+        except ProviderError:
+            log.error("password reset email could not be sent")
+            if not s.is_production:
+                raise  # in development show the real cause instead of pretending it worked
+    elif s.is_production:
+        log.error("SMTP not configured; password reset code not delivered")
+    else:
+        log.warning("SMTP not configured; dev reset code for %s is %s", email, code)
 
 
 def reset_password(db: Session, email: str, otp: str, new_password: str) -> None:

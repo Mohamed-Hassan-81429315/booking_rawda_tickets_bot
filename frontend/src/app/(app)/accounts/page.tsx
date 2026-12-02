@@ -18,7 +18,6 @@ function AccountRow({ acc, prefillCode }: { acc: Account; prefillCode?: string }
   const del = useDeleteAccount();
   const [otp, setOtp] = useState("");
   const [sent, setSent] = useState(false);
-  const [logOnly, setLogOnly] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -41,13 +40,7 @@ function AccountRow({ acc, prefillCode }: { acc: Account; prefillCode?: string }
         </div>
         {sent ? (
           <>
-          {logOnly ? (
-            <p role="alert" className="rounded-md bg-accent px-3 py-2 text-sm text-accent-foreground">
-              لم يُرسل بريد لأن إعدادات SMTP غير مكتملة في backend/.env. الرمز مطبوع في نافذة الخادم (uvicorn) لأغراض التطوير فقط.
-            </p>
-          ) : (
-            <p role="status" className="text-sm text-muted-foreground">أُرسل رمز التحقق إلى بريد صاحب الحساب. ينتهي خلال 5 دقائق ويُستخدم مرة واحدة.</p>
-          )}
+          <p role="status" className="text-sm text-muted-foreground">أُرسل رمز التحقق إلى بريد صاحب الحساب. ينتهي خلال 5 دقائق ويُستخدم مرة واحدة.</p>
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); verify.mutate({ id: acc.id, otp }, { onSuccess: () => { setSent(false); setOtp(""); } }); }}>
             <Input dir="ltr" inputMode="numeric" placeholder="رمز التحقق" aria-label="رمز التحقق" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} required minLength={4} maxLength={10} />
             <Button disabled={verify.isPending}>تأكيد</Button>
@@ -55,7 +48,7 @@ function AccountRow({ acc, prefillCode }: { acc: Account; prefillCode?: string }
           </>
         ) : (
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={start.isPending} onClick={() => start.mutate(acc.id, { onSuccess: (d) => { setLogOnly(d.delivery === "log"); setSent(true); } })}>
+            <Button variant="outline" size="sm" disabled={start.isPending} onClick={() => start.mutate(acc.id, { onSuccess: () => setSent(true) })}>
               {acc.status === "active" ? "تجديد الجلسة" : "إرسال رمز التحقق"}
             </Button>
             <Button variant="ghost" size="sm" disabled={del.isPending} onClick={() => setConfirmDelete(true)}>حذف</Button>

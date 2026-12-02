@@ -1,9 +1,10 @@
 from datetime import datetime, timezone
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.security import decrypt, encrypt
-from app.models import NusukAccount, User
+from app.models import NusukAccount, User, Watch
 from app.services.errors import NotFound, SessionExpired
 from app.services.providers import get_provider
 
@@ -23,7 +24,8 @@ def start_login(db: Session, acc: NusukAccount) -> None:
     db.commit()
 
 
-def verify_login(db: Session, acc: NusukAccount, otp: str) -> None:
+def verify_login(db: Session, acc: NusukAccount, otp: str) -> list[int]:
+    """Returns the ids of watches that were paused by the expired session and are active again."""
     from app.services.errors import InvalidOtp
 
     if not acc.pending_challenge:
@@ -33,7 +35,14 @@ def verify_login(db: Session, acc: NusukAccount, otp: str) -> None:
     acc.session_expires_at = info.expires_at
     acc.status = "active"
     acc.pending_challenge = None
+    paused = db.scalars(
+        select(Watch).where(Watch.account_id == acc.id, Watch.is_active.is_(False), Watch.last_error == "session_expired")
+    ).all()
+    for w in paused:
+        w.is_active = True
+        w.last_error = None
     db.commit()
+    return [w.id for w in paused]
 
 
 def session_token(db: Session, acc: NusukAccount) -> str:

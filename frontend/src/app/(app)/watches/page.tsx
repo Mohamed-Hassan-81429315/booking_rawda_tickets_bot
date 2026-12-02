@@ -21,7 +21,6 @@ export default function WatchesPage() {
   const [result, setResult] = useState<{ id: number; booked: boolean } | null>(null);
   const [f, setF] = useState({ account_id: 0, date_from: todayISO(1), date_to: todayISO(14), period: "any", visitors: 1, auto_book: false });
   const [toDelete, setToDelete] = useState<number | null>(null);
-  const [autoTarget, setAutoTarget] = useState<number | null>(null);
   const accountId = f.account_id || accounts.find((a) => a.status === "active")?.id || 0;
   const label = (id: number) => accounts.find((a) => a.id === id)?.label ?? "—";
 
@@ -62,6 +61,7 @@ export default function WatchesPage() {
               {w.last_error && (
                 <p className="text-sm text-destructive">
                   {w.last_error === "session_expired" ? "انتهت الجلسة. جدّدها من صفحة الحسابات ثم فعّل المراقبة."
+                    : w.last_error === "slots_taken" ? "المواعيد المتاحة حُجزت قبل إتمام الحجز. تستمر المراقبة."
                     : w.last_error === "unexpected_error" ? "حدث خطأ غير متوقع أثناء الفحص. راجع سجل الخادم."
                     : w.last_error}
                 </p>
@@ -79,12 +79,6 @@ export default function WatchesPage() {
                     {check.isPending && check.variables === w.id ? "جارٍ الفحص…" : "فحص الآن"}
                   </Button>
                 )}
-                {!w.permit_id && (
-                  <Button variant="outline" size="sm" disabled={update.isPending}
-                    onClick={() => (w.auto_book ? update.mutate({ id: w.id, patch: { auto_book: false } }) : setAutoTarget(w.id))}>
-                    {w.auto_book ? "إلغاء الحجز التلقائي" : "تفعيل الحجز التلقائي"}
-                  </Button>
-                )}
                 <Button variant="outline" size="sm" onClick={() => update.mutate({ id: w.id, patch: { is_active: !w.is_active } })}>{w.is_active ? "إيقاف" : "تفعيل"}</Button>
                 <Button variant="ghost" size="sm" onClick={() => setToDelete(w.id)}>حذف</Button>
               </div>
@@ -93,17 +87,6 @@ export default function WatchesPage() {
         </div>
       )}
       <ErrorText error={update.error ?? del.error ?? check.error} />
-      <ConfirmDialog
-        open={autoTarget !== null}
-        tone="default"
-        title="تفعيل الحجز التلقائي؟"
-        description="عند ظهور أول موعد مطابق لهذه المراقبة سيحجزه النظام تلقائيًا باسم الحساب المحدد، ثم تتوقف المراقبة. يمكنك إلغاء التفعيل في أي وقت قبل ذلك."
-        confirmLabel="نعم، فعّل الحجز التلقائي"
-        busy={update.isPending}
-        busyLabel="جارٍ التفعيل…"
-        onCancel={() => setAutoTarget(null)}
-        onConfirm={() => autoTarget !== null && update.mutate({ id: autoTarget, patch: { auto_book: true } }, { onSettled: () => setAutoTarget(null) })}
-      />
       <ConfirmDialog
         open={toDelete !== null}
         title="حذف هذه المراقبة؟"

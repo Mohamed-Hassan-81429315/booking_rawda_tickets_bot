@@ -43,7 +43,7 @@ class MockProvider(NusukProvider):
             raise InvalidOtp()
         return SessionInfo(
             token=f"mock-token-{secrets.token_hex(8)}",
-            expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+            expires_at=datetime.now(timezone.utc) + timedelta(hours=get_settings().mock_session_hours),
         )
 
     def list_slots(self, token: str, date_from: date, date_to: date) -> list[Slot]:
