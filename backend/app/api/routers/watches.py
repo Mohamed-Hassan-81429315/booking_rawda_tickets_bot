@@ -105,4 +105,8 @@ def live_slots(
     acc = acc_svc.get_owned_account(db, user.id, account_id)
     token = acc_svc.session_token(db, acc)
     slots = get_provider().list_slots(token, date_from, date_to)
-    return [SlotOut(id=s.id, date=s.date, period=s.period, capacity_left=s.capacity_left) for s in slots]
+    return [
+        SlotOut(id=s.id, date=s.date, period=s.period, capacity_left=s.capacity_left)
+        for s in slots
+        if s.capacity_left > 0
+    ]

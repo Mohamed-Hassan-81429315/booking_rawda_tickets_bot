@@ -41,7 +41,7 @@ export default function WatchesPage() {
                 {Object.entries(PERIOD_AR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></div>
             <div className="space-y-1.5"><Label htmlFor="w-vis">عدد الزوار</Label><Input id="w-vis" type="number" min={1} max={10} value={f.visitors} onChange={(e) => setF({ ...f, visitors: Math.min(10, Math.max(1, Number(e.target.value) || 1)) })} /></div>
             <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-[hsl(var(--primary))]" checked={f.auto_book} onChange={(e) => setF({ ...f, auto_book: e.target.checked })} /> احجز تلقائيًا عند توفر موعد</label>
-            <p className="text-xs text-muted-foreground sm:col-span-3">عند توفر موعد مطابق نحجز أول موعد مرة واحدة فقط ثم تتوقف المراقبة. يبدأ الفحص فور إنشاء المراقبة.</p>
+            <p className="text-xs text-muted-foreground sm:col-span-3">يبدأ الفحص فور إنشاء المراقبة. فعّل الحجز التلقائي لحجز أول موعد مطابق مرة واحدة ثم إيقاف المراقبة؛ وإلا ستستمر المراقبة دون حجز تلقائي.</p>
             <div className="sm:col-span-3"><Button disabled={create.isPending || !accountId}>بدء المراقبة</Button></div>
           </form>
           <div className="mt-2"><ErrorText error={create.error} /></div>
@@ -69,13 +69,27 @@ export default function WatchesPage() {
               {w.permit_id && <p className="text-sm text-primary">تم حجز موعد وتوقفت المراقبة. تجد التصريح ورمز QR في صفحة «التصاريح».</p>}
               {w.is_active && !w.last_checked_at && <p className="text-xs text-muted-foreground">بانتظار أول فحص… إن طال الانتظار اضغط «فحص الآن» أو تأكد من تشغيل Celery worker وbeat.</p>}
               {w.last_checked_at && <p className="text-xs text-muted-foreground">آخر فحص: {new Date(w.last_checked_at).toLocaleTimeString("ar-EG")}</p>}
-              {result?.id === w.id && !w.permit_id && <p role="status" className="text-sm text-muted-foreground">لا توجد مواعيد مطابقة حاليًا. ستستمر المراقبة.</p>}
+              {result?.id === w.id && result.booked && !w.permit_id && (
+                <p role="status" className="flex items-center gap-2 text-sm text-primary">
+                  تم الحجز بنجاح.
+                  <Link className="font-semibold underline underline-offset-4" href="/permits">عرض التصريح</Link>
+                </p>
+              )}
+              {result?.id === w.id && !result.booked && !w.permit_id && !w.last_error && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  اكتمل الفحص وتستمر المراقبة.
+                  {w.auto_book ? " سيُحجز أول موعد مطابق عند توفره." : " الحجز التلقائي غير مفعّل لهذه المراقبة."}
+                </p>
+              )}
               <div className="flex flex-wrap gap-2">
                 {w.permit_id ? (
                   <Button asChild size="sm"><Link href="/permits">عرض التصريح</Link></Button>
                 ) : (
                   <Button size="sm" disabled={!w.is_active || (check.isPending && check.variables === w.id)}
-                    onClick={() => check.mutate(w.id, { onSuccess: (d) => setResult({ id: w.id, booked: d.permit_id !== null }) })}>
+                    onClick={() => {
+                      setResult(null);
+                      check.mutate(w.id, { onSuccess: (d) => setResult({ id: w.id, booked: d.permit_id !== null }) });
+                    }}>
                     {check.isPending && check.variables === w.id ? "جارٍ الفحص…" : "فحص الآن"}
                   </Button>
                 )}

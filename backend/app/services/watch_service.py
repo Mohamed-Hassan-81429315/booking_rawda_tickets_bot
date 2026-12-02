@@ -42,6 +42,12 @@ def check_watch(db: Session, watch_id: int) -> None:
     watch = db.get(Watch, watch_id)
     if not watch or not watch.is_active:
         return
+    already_booked = db.scalar(select(Permit.id).where(Permit.watch_id == watch.id).limit(1))
+    if already_booked:
+        watch.is_active = False
+        watch.last_error = None
+        db.commit()
+        return
     acc = db.get(NusukAccount, watch.account_id)
     prev_error = watch.last_error  # so the same error is not notified again on every 30s cycle
     try:
@@ -51,7 +57,10 @@ def check_watch(db: Session, watch_id: int) -> None:
         _session_lost(db, watch, acc)
         return
     except ProviderError as exc:
-        watch.last_error = exc.detail[:255]
+        error = exc.detail[:255]
+        if prev_error != error:
+            notify(db, watch.user_id, "error", f"تعذّر فحص المواعيد: {error}")
+        watch.last_error = error
         watch.last_checked_at = utcnow()
         db.commit()
         log.warning("watch %s provider error: %s", watch.id, exc.detail)
@@ -75,9 +84,6 @@ def check_watch(db: Session, watch_id: int) -> None:
     db.commit()
 
     if watch.auto_book and found:
-        already = db.scalar(select(Permit.id).where(Permit.watch_id == watch.id).limit(1))
-        if already:
-            return
         # Try a few matching slots: if the first is taken between listing and booking, move to the next.
         for slot in found[:MAX_BOOK_ATTEMPTS]:
             try:
@@ -127,6 +133,8 @@ def run_locked(watch_id: int) -> bool:
                 db.rollback()
                 w = db.get(Watch, watch_id)
                 if w:
+                    if w.last_error != "unexpected_error":
+                        notify(db, w.user_id, "error", "تعذّر فحص المواعيد بسبب خطأ غير متوقع. ستستمر المحاولة تلقائيًا.")
                     w.last_error = "unexpected_error"
                     w.last_checked_at = utcnow()
                     db.commit()

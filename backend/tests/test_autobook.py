@@ -52,6 +52,51 @@ def test_check_now_endpoint_books_and_is_idempotent(client, auth, active_account
     assert len(client.get(f"{P}/permits", headers=auth).json()) == 0
 
 
+def test_existing_permit_stops_reactivated_watch(client, auth, active_account, open_slots):
+    w = _watch(client, auth, active_account)
+    with db_session() as db:
+        db.get(Watch, w["id"]).is_active = True
+        db.commit()
+
+    r = client.post(f"{P}/watches/{w['id']}/check", headers=auth)
+
+    assert r.status_code == 200 and r.json()["is_active"] is False
+    assert r.json()["permit_id"] is not None
+    assert len(client.get(f"{P}/permits", headers=auth).json()) == 1
+
+
+def test_provider_check_error_notifies_once_and_keeps_watch_active(client, auth, active_account, monkeypatch):
+    def down(self, token, date_from, date_to):
+        raise ProviderError("provider down")
+
+    monkeypatch.setattr(get_provider().__class__, "list_slots", down)
+    w = _watch(client, auth, active_account)
+    for _ in range(2):
+        client.post(f"{P}/watches/{w['id']}/check", headers=auth)
+
+    listed = client.get(f"{P}/watches", headers=auth).json()[0]
+    with db_session() as db:
+        errors = db.query(Notification).filter_by(kind="error").all()
+    assert listed["is_active"] is True and listed["last_error"] == "provider down"
+    assert len(errors) == 1 and "تعذّر فحص المواعيد" in errors[0].message
+
+
+def test_unexpected_check_error_notifies_once(client, auth, active_account, monkeypatch):
+    def explode(self, token, date_from, date_to):
+        raise RuntimeError("provider crashed")
+
+    monkeypatch.setattr(get_provider().__class__, "list_slots", explode)
+    w = _watch(client, auth, active_account, auto_book=False)
+    for _ in range(2):
+        client.post(f"{P}/watches/{w['id']}/check", headers=auth)
+
+    listed = client.get(f"{P}/watches", headers=auth).json()[0]
+    with db_session() as db:
+        errors = db.query(Notification).filter_by(kind="error").all()
+    assert listed["is_active"] is True and listed["last_error"] == "unexpected_error"
+    assert len(errors) == 1 and "خطأ غير متوقع" in errors[0].message
+
+
 def test_second_slot_is_tried_when_first_is_taken(client, auth, active_account, open_slots, monkeypatch):
     real_book = get_provider().__class__.book
 

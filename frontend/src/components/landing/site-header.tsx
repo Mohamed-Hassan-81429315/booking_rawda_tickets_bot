@@ -1,5 +1,6 @@
 "use client";
 import { LayoutDashboard, LogOut, Menu, QrCode, CalendarSearch, UserRound, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -36,7 +37,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 shadow-sm backdrop-blur">
       <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2.5" aria-label={SITE.name}>
-          <span aria-hidden className="grid h-10 w-10 place-items-center rounded-xl bg-[hsl(var(--brand))] text-lg font-bold text-[hsl(39_62%_55%)]">ح</span>
+          <Image src="/logo.png" alt="" width={40} height={40} className="h-10 w-10 rounded-full object-cover" />
           <span className="leading-tight">
             <span className="block text-base font-bold">{SITE.name}</span>
             <span dir="ltr" className="block text-[11px] text-muted-foreground">{SITE.nameEn}</span>

@@ -62,12 +62,21 @@ def test_accounts_are_isolated(client, auth, active_account):
     assert client.delete(f"{P}/accounts/{active_account['id']}", headers=h).status_code == 404
 
 
-def test_slots_and_manual_booking_yield_qr(client, auth, active_account):
+def test_slots_and_manual_booking_yield_qr(client, auth, active_account, monkeypatch):
+    from app.services.providers import get_provider
+    from app.services.providers.base import Slot
+
     d = date.today() + timedelta(days=1)
+    sample_slots = [
+        Slot(f"{d}:morning", d, "morning", 2),
+        Slot(f"{d}:afternoon", d, "afternoon", 0),
+        Slot(f"{d}:evening", d, "evening", 1),
+    ]
+    monkeypatch.setattr(get_provider().__class__, "list_slots", lambda self, token, date_from, date_to: sample_slots)
     slots = client.get(
         f"{P}/slots", params={"account_id": active_account["id"], "date_from": d, "date_to": d}, headers=auth
     ).json()
-    assert len(slots) == 3
+    assert [s["capacity_left"] for s in slots] == [2, 1]
     s = slots[0]
     r = client.post(
         f"{P}/permits/book",

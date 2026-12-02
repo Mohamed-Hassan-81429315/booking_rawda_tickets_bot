@@ -24,7 +24,7 @@ export default function DashboardPage() {
 
   const slots = useSlots(accountId, from, to);
   const book = useBook();
-  const open = (slots.data ?? []).filter((s) => s.capacity_left >= visitors);
+  const open = (slots.data ?? []).filter((s) => s.capacity_left > 0 && s.capacity_left >= visitors);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">

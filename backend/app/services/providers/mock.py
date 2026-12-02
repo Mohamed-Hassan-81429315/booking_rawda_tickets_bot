@@ -50,12 +50,12 @@ class MockProvider(NusukProvider):
         if not token.startswith("mock-token-"):
             raise SessionExpired()
         slots: list[Slot] = []
-        bucket = int(time.time() // 60)
+        bucket = int(time.time() // 5)
         d = date_from
         while d <= min(date_to, date_from + timedelta(days=31)):
             for i, p in enumerate(PERIODS):
-                open_ = (bucket + d.toordinal() + i) % 5 == 0
-                slots.append(Slot(id=f"{d.isoformat()}:{p}", date=d, period=p, capacity_left=4 if open_ else 0))
+                capacity_left = (bucket + d.toordinal() + i) % 5
+                slots.append(Slot(id=f"{d.isoformat()}:{p}", date=d, period=p, capacity_left=capacity_left))
             d += timedelta(days=1)
         return slots
 
