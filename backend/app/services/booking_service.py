@@ -56,14 +56,14 @@ def _send_booking_email(db: Session, permit: Permit, acc: NusukAccount, qr_png: 
 
     settings = get_settings()
     download_url = None
-    if qr_png and (not settings.is_production or settings.api_public_url.startswith("https://")):
+    if qr_png and (not settings.is_production or settings.frontend_url.startswith("https://")):
         token = create_permit_qr_download_token(permit.id, user.id)
         download_url = (
-            f"{settings.api_public_url.rstrip('/')}/permits/download"
-            f"?token={quote(token, safe='')}"
+            f"{settings.frontend_url.rstrip('/')}/permit-download"
+            f"#token={quote(token, safe='')}"
         )
     elif qr_png and settings.is_production:
-        log.warning("QR download button omitted for permit %s: API_PUBLIC_URL must use HTTPS", permit.id)
+        log.warning("Permit download button omitted for permit %s: FRONTEND_URL must use HTTPS", permit.id)
 
     subject, body, html = booking_confirmation_email(
         name=user.full_name or user.email.split("@")[0],

@@ -1,11 +1,14 @@
+import base64
+
 from fastapi import APIRouter, Depends, Response
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import current_user
 from app.core.security import decode_permit_qr_download_token
 from app.db.session import get_db
-from app.models import Notification, Permit, User
+from app.models import Notification, Permit, User, NusukAccount
 from app.schemas.nusuk import BookRequest, NotificationOut, PermitOut
 from app.services import account_service as acc_svc
 from app.services.booking_service import apply_mock_reservations, book_slot
@@ -52,7 +55,7 @@ def permit_qr(permit_id: int, user: User = Depends(current_user), db: Session = 
 
 
 @router.get("/permits/download")
-def download_permit_qr(token: str, db: Session = Depends(get_db)):
+def permit_download_data(token: str, db: Session = Depends(get_db)):
     claims = decode_permit_qr_download_token(token)
     if claims is None:
         raise NotFound("QR not found")
@@ -60,14 +63,20 @@ def download_permit_qr(token: str, db: Session = Depends(get_db)):
     p = db.get(Permit, permit_id)
     if not p or p.user_id != user_id or not p.qr_png:
         raise NotFound("QR not found")
-    return Response(
-        p.qr_png,
-        media_type="image/png",
-        headers={
-            "Cache-Control": "private, no-store",
-            "Content-Disposition": f'attachment; filename="permit-{p.id}-qr.png"',
-            "X-Content-Type-Options": "nosniff",
+    account = db.get(NusukAccount, p.account_id)
+    if not account:
+        raise NotFound("Permit not found")
+    return JSONResponse(
+        {
+            "name": account.label,
+            "reference": p.reference,
+            "slot_date": p.slot_date.isoformat(),
+            "slot_period": p.slot_period,
+            "visitors": p.visitors,
+            "source": p.source,
+            "qr_base64": base64.b64encode(p.qr_png).decode("ascii"),
         },
+        headers={"Cache-Control": "private, no-store"},
     )
 
 
