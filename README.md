@@ -39,7 +39,7 @@ cd frontend && npm run typecheck && npm run build
 ```
 
 ## Deploy
-**Backend** (Railway/Render/Fly/VPS, not Vercel): deploy `backend/` with its Dockerfile (runs migrations, then uvicorn). Provision managed PostgreSQL and Redis. Run two more services from the same image: worker `celery -A app.workers.celery_app worker -l info` and beat `celery -A app.workers.celery_app beat -l info`. Set env vars from `.env.example` with `ENV=production`, `CORS_ORIGINS=["https://<your-app>.vercel.app"]`, `ALLOW_REGISTRATION=false` after creating your users.
+**Backend** (Railway/Render/Fly/VPS, not Vercel): deploy `backend/` with its Dockerfile (runs migrations, then uvicorn). Provision managed PostgreSQL and Redis. Run two more services from the same image: worker `celery -A app.workers.celery_app worker -l info` and beat `celery -A app.workers.celery_app beat -l info`. Set env vars from `.env.example` with `ENV=production`, `API_PUBLIC_URL=https://<backend-host>/api/v1`, `CORS_ORIGINS=["https://<your-app>.vercel.app"]`, and `ALLOW_REGISTRATION=false` after creating your users. The HTTPS API URL is used for expiring QR-download links in booking emails.
 
 **Frontend**: `cd frontend && npx vercel --prod` (or import the repo, Root Directory `frontend`). Set `NEXT_PUBLIC_API_URL=https://<backend-host>`.
 

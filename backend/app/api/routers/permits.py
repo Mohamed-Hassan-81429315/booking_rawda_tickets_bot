@@ -10,6 +10,7 @@ from app.services import account_service as acc_svc
 from app.services.booking_service import apply_mock_reservations, book_slot
 from app.services.errors import NotFound, SlotUnavailable
 from app.services.providers import get_provider
+from app.core.security import decode_permit_qr_download_token
 
 router = APIRouter(tags=["permits"])
 
@@ -48,6 +49,26 @@ def permit_qr(permit_id: int, user: User = Depends(current_user), db: Session = 
     if not p or p.user_id != user.id or not p.qr_png:
         raise NotFound("QR not found")
     return Response(p.qr_png, media_type="image/png", headers={"Cache-Control": "private, no-store"})
+
+
+@router.get("/permits/download")
+def download_permit_qr(token: str, db: Session = Depends(get_db)):
+    claims = decode_permit_qr_download_token(token)
+    if claims is None:
+        raise NotFound("QR not found")
+    user_id, permit_id = claims
+    p = db.get(Permit, permit_id)
+    if not p or p.user_id != user_id or not p.qr_png:
+        raise NotFound("QR not found")
+    return Response(
+        p.qr_png,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": f'attachment; filename="permit-{p.id}-qr.png"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.get("/notifications", response_model=list[NotificationOut])

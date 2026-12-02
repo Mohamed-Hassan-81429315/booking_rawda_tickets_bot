@@ -1,4 +1,6 @@
 from datetime import date, timedelta
+from urllib.parse import urlparse
+import re
 
 from app.db.session import db_session
 from app.models import Notification, Permit, Watch
@@ -90,6 +92,12 @@ def test_slots_and_manual_booking_yield_qr(client, auth, active_account, monkeyp
     assert r.json()["reference"] in confirmation["html"]
     assert "ليس تصريحًا رسميًا" in confirmation["subject"]
     assert "cid:permit-qr" in confirmation["html"]
+    download_url = re.search(r'href="([^"]+/permits/download\?token=[^"]+)"', confirmation["html"]).group(1)
+    download_path = urlparse(download_url)
+    downloaded_qr = client.get(f"{download_path.path}?{download_path.query}")
+    assert downloaded_qr.status_code == 200
+    assert downloaded_qr.content == confirmation["inline_png"]
+    assert downloaded_qr.headers["content-disposition"].endswith(f'permit-{r.json()["id"]}-qr.png"')
     assert confirmation["inline_png"].startswith(b"\x89PNG\r\n\x1a\n")
     remaining = client.get(
         f"{P}/slots", params={"account_id": active_account["id"], "date_from": d, "date_to": d}, headers=auth

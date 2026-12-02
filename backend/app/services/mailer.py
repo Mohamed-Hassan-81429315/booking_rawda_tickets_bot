@@ -53,6 +53,12 @@ def send_email(
                 subtype="png",
                 cid="<permit-qr>",
             )
+            msg.add_attachment(
+                inline_png,
+                maintype="image",
+                subtype="png",
+                filename="permit-qr.png",
+            )
     try:
         if s.mail_port == 465:
             smtp = smtplib.SMTP_SSL(s.mail_host, s.mail_port, timeout=15, context=ssl.create_default_context())

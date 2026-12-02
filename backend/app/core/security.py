@@ -32,6 +32,34 @@ def decode_access_token(token: str) -> int | None:
         return None
 
 
+def create_permit_qr_download_token(permit_id: int, user_id: int) -> str:
+    expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
+    return jwt.encode(
+        {
+            "sub": "permit-qr-download",
+            "purpose": "permit_qr_download",
+            "permit_id": permit_id,
+            "user_id": user_id,
+            "exp": expires_at,
+        },
+        get_settings().secret_key,
+        algorithm="HS256",
+    )
+
+
+def decode_permit_qr_download_token(token: str) -> tuple[int, int] | None:
+    try:
+        payload = jwt.decode(token, get_settings().secret_key, algorithms=["HS256"])
+        if payload.get("sub") != "permit-qr-download" or payload.get("purpose") != "permit_qr_download":
+            return None
+        user_id, permit_id = int(payload["user_id"]), int(payload["permit_id"])
+        if user_id <= 0 or permit_id <= 0:
+            return None
+        return user_id, permit_id
+    except (jwt.PyJWTError, KeyError, TypeError, ValueError):
+        return None
+
+
 def _fernet() -> Fernet:
     return Fernet(get_settings().fernet_key.encode())
 

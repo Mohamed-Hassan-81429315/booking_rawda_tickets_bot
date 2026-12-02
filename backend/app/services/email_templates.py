@@ -143,6 +143,7 @@ def booking_confirmation_email(
     visitors: int,
     has_qr: bool,
     is_demo: bool,
+    download_url: str | None = None,
 ) -> tuple[str, str, str]:
     period_name = {
         "morning": "صباحًا",
@@ -157,9 +158,15 @@ def booking_confirmation_email(
         title = "تم تسجيل الحجز بنجاح"
         notice = "احتفظ ببيانات الحجز، واتبع تعليمات الجهة التي أصدرت التصريح عند الزيارة."
         subject = f"[{BRAND_AR}] تأكيد الحجز"
-    qr_text = "رمز QR مرفق أدناه." if has_qr else "لم يتوفر رمز QR في البريد؛ راجع صفحة التصاريح في التطبيق."
+    qr_text = (
+        "رمز QR مرفق أدناه، ويمكن تنزيله من الزر أو من مرفقات البريد."
+        if has_qr and download_url
+        else "رمز QR مرفق أدناه." if has_qr
+        else "لم يتوفر رمز QR في البريد؛ راجع صفحة التصاريح في التطبيق."
+    )
     action_url = _action_url("/permits")
     action_text = f"\nعرض التصاريح:\n{action_url}\n" if action_url else ""
+    download_text = f"\nتنزيل رمز QR:\n{download_url}\n" if download_url else ""
     text = (
         f"مرحبًا {name.strip() or 'عميلنا الكريم'}،\n\n"
         f"{title}\n\n"
@@ -171,6 +178,7 @@ def booking_confirmation_email(
         f"{qr_text}\n\n"
         f"{notice}\n"
         f"{action_text}\n"
+        f"{download_text}\n"
         f"{_DISCLAIMER}\n"
     )
     qr_markup = (
@@ -196,6 +204,16 @@ def booking_confirmation_email(
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:500px;">
             <tr><td align="center" style="padding:12px 16px;background:#fff3dc;border:1px solid #e8c77d;border-radius:8px;color:#684c12;font-size:13px;font-weight:bold;line-height:1.7;">{escape(notice)}</td></tr>
           </table>
+        </td></tr>"""
+    download_button = ""
+    if download_url and has_qr:
+        download_button = f"""
+        <tr><td align="center" style="padding:0 24px 12px;">
+          <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+            <td bgcolor="#ffffff" style="border:1px solid {_GREEN};border-radius:8px;">
+              <a href="{escape(download_url, quote=True)}" style="display:inline-block;padding:12px 24px;border-radius:8px;color:{_GREEN};font-family:{_FONT};font-size:15px;font-weight:bold;text-decoration:none;">تنزيل رمز QR</a>
+            </td>
+          </tr></table>
         </td></tr>"""
     html = f"""<!doctype html>
 <html lang="ar" dir="rtl">
@@ -227,6 +245,7 @@ def booking_confirmation_email(
             </td></tr>
           </table>
         </td></tr>
+        {download_button}
         {action_button}
         <tr><td align="center" style="padding:0 28px 20px;font-size:12px;line-height:1.8;color:#65736c;">{escape(notice)}</td></tr>
         <tr><td align="center" bgcolor="#f0f3f1" style="padding:14px 20px;background:#f0f3f1;border-radius:0 0 11px 11px;font-size:11px;line-height:1.8;color:#65736c;">{escape(_DISCLAIMER)}</td></tr>
