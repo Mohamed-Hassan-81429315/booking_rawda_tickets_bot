@@ -1,9 +1,10 @@
-import base64
+import io
 import re
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlparse
 
 import jwt
+from PIL import Image
 
 from app.core.config import get_settings
 from app.core.security import (
@@ -122,14 +123,25 @@ def test_slots_and_manual_booking_yield_qr(client, auth, active_account, monkeyp
     assert r.json()["reference"] in confirmation["html"]
     assert "cid:permit-qr" in confirmation["html"]
     assert "تنزيل صورة التصريح" in confirmation["html"]
-    download_url = re.search(r'href="([^"]+/permit-download\?token=[^"]+)"', confirmation["html"]).group(1)
+    download_url = re.search(
+        r'href="([^"]+/permits/download-image\?token=[^"]+)"',
+        confirmation["html"],
+    ).group(1)
     token = parse_qs(urlparse(download_url).query)["token"][0]
-    permit_data = client.get(f"{P}/permits/download", params={"token": token})
-    assert permit_data.status_code == 200
-    assert permit_data.json()["reference"] == r.json()["reference"]
-    assert permit_data.json()["name"] == active_account["label"]
-    assert permit_data.json()["source"] == "mock"
-    assert base64.b64decode(permit_data.json()["qr_base64"]) == confirmation["inline_png"]
+    downloaded_permit = client.get(f"{P}/permits/download-image", params={"token": token})
+    assert downloaded_permit.status_code == 200
+    assert downloaded_permit.headers["content-type"] == "image/png"
+    assert downloaded_permit.headers["content-disposition"].endswith(
+        f'permit-{r.json()["reference"]}.png"'
+    )
+    with Image.open(io.BytesIO(downloaded_permit.content)) as permit_image:
+        assert permit_image.size == (1440, 1920)
+        assert permit_image.format == "PNG"
+    from app.services.qr_service import extract_qr
+
+    original_qr_text = extract_qr(confirmation["inline_png"], "image/png")[1]
+    downloaded_qr_text = extract_qr(downloaded_permit.content, "image/png")[1]
+    assert original_qr_text and downloaded_qr_text == original_qr_text
     assert confirmation["inline_png"].startswith(b"\x89PNG\r\n\x1a\n")
     remaining = client.get(
         f"{P}/slots", params={"account_id": active_account["id"], "date_from": d, "date_to": d}, headers=auth

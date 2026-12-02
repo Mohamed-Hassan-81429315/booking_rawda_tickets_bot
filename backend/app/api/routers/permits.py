@@ -13,6 +13,7 @@ from app.schemas.nusuk import BookRequest, NotificationOut, PermitOut
 from app.services import account_service as acc_svc
 from app.services.booking_service import apply_mock_reservations, book_slot
 from app.services.errors import NotFound, SlotUnavailable
+from app.services.permit_card import render_permit_card, safe_permit_filename
 from app.services.providers import get_provider
 
 router = APIRouter(tags=["permits"])
@@ -77,6 +78,39 @@ def permit_download_data(token: str, db: Session = Depends(get_db)):
             "qr_base64": base64.b64encode(p.qr_png).decode("ascii"),
         },
         headers={"Cache-Control": "private, no-store"},
+    )
+
+
+@router.get("/permits/download-image")
+def download_permit_image(token: str, db: Session = Depends(get_db)):
+    claims = decode_permit_qr_download_token(token)
+    if claims is None:
+        raise NotFound("Permit not found or download link expired")
+    user_id, permit_id = claims
+    permit = db.get(Permit, permit_id)
+    if not permit or permit.user_id != user_id or not permit.qr_png:
+        raise NotFound("Permit not found")
+    user = db.get(User, user_id)
+    if not user:
+        raise NotFound("Permit not found")
+
+    image = render_permit_card(
+        name=user.full_name or user.email.split("@")[0],
+        reference=permit.reference,
+        slot_date=permit.slot_date,
+        period=permit.slot_period,
+        visitors=permit.visitors,
+        qr_png=permit.qr_png,
+        source=permit.source,
+    )
+    return Response(
+        image,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": f'attachment; filename="{safe_permit_filename(permit.reference)}"',
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

@@ -39,7 +39,7 @@ cd frontend && npm run typecheck && npm run build
 ```
 
 ## Deploy
-**Backend** (Railway/Render/Fly/VPS, not Vercel): deploy `backend/` with its Dockerfile (runs migrations, then uvicorn). Provision managed PostgreSQL and Redis. Run two more services from the same image: worker `celery -A app.workers.celery_app worker -l info` and beat `celery -A app.workers.celery_app beat -l info`. Set env vars from `.env.example` with `ENV=production`, `FRONTEND_URL=https://<your-app>.vercel.app`, `CORS_ORIGINS=["https://<your-app>.vercel.app"]`, and `ALLOW_REGISTRATION=false` after creating your users. The HTTPS frontend URL is used for expiring permit-image download links in booking emails.
+**Backend** (Railway/Render/Fly/VPS, not Vercel): deploy `backend/` with its Dockerfile (runs migrations, then uvicorn). Provision managed PostgreSQL and Redis. Run two more services from the same image: worker `celery -A app.workers.celery_app worker -l info` and beat `celery -A app.workers.celery_app beat -l info`. Set env vars from `.env.example` with `ENV=production`, `FRONTEND_URL=https://<your-app>.vercel.app`, `API_PUBLIC_URL=https://<backend-host>/api/v1`, `CORS_ORIGINS=["https://<your-app>.vercel.app"]`, and `ALLOW_REGISTRATION=false` after creating your users. Booking emails link directly to the API's expiring permit-image download.
 
 **Frontend**: `cd frontend && npx vercel --prod` (or import the repo, Root Directory `frontend`). Set `NEXT_PUBLIC_API_URL=https://<backend-host>`.
 
@@ -57,6 +57,5 @@ cd frontend && npm run typecheck && npm run build
 | POST | /permits/book | manual booking |
 | GET | /permits · /permits/{id}/qr | permits, QR PNG |
 | GET | /notifications · POST /notifications/read-all | in-app alerts |
-| GET | /meta | selected provider and mock/demo mode (not an API connectivity check) |
 =======
 # booking_rawda_tickets_bot
