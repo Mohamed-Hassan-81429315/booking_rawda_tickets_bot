@@ -1,6 +1,5 @@
 import logging
 import secrets
-import time
 from datetime import date, datetime, timedelta, timezone
 
 import cv2
@@ -50,11 +49,10 @@ class MockProvider(NusukProvider):
         if not token.startswith("mock-token-"):
             raise SessionExpired()
         slots: list[Slot] = []
-        bucket = int(time.time() // 5)
         d = date_from
         while d <= min(date_to, date_from + timedelta(days=31)):
             for i, p in enumerate(PERIODS):
-                capacity_left = (bucket + d.toordinal() + i) % 5
+                capacity_left = (d.toordinal() * 7 + i * 3) % 5
                 slots.append(Slot(id=f"{d.isoformat()}:{p}", date=d, period=p, capacity_left=capacity_left))
             d += timedelta(days=1)
         return slots

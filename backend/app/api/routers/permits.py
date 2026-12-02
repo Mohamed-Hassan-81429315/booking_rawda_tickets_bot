@@ -7,9 +7,9 @@ from app.db.session import get_db
 from app.models import Notification, Permit, User
 from app.schemas.nusuk import BookRequest, NotificationOut, PermitOut
 from app.services import account_service as acc_svc
-from app.services.booking_service import book_slot
-from app.services.errors import NotFound
-from app.services.providers.base import Slot
+from app.services.booking_service import apply_mock_reservations, book_slot
+from app.services.errors import NotFound, SlotUnavailable
+from app.services.providers import get_provider
 
 router = APIRouter(tags=["permits"])
 
@@ -31,7 +31,14 @@ def list_permits(user: User = Depends(current_user), db: Session = Depends(get_d
 @router.post("/permits/book", response_model=PermitOut, status_code=201)
 def book(body: BookRequest, user: User = Depends(current_user), db: Session = Depends(get_db)):
     acc = acc_svc.get_owned_account(db, user.id, body.account_id)
-    slot = Slot(id=body.slot_id, date=body.date, period=body.period, capacity_left=body.visitors)
+    token = acc_svc.session_token(db, acc)
+    slots = apply_mock_reservations(db, get_provider().list_slots(token, body.date, body.date))
+    slot = next(
+        (s for s in slots if s.id == body.slot_id and s.date == body.date and s.period == body.period),
+        None,
+    )
+    if not slot or slot.capacity_left < body.visitors:
+        raise SlotUnavailable()
     return _out(book_slot(db, acc, slot, body.visitors))
 
 

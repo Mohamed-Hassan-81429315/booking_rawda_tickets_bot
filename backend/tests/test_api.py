@@ -85,6 +85,16 @@ def test_slots_and_manual_booking_yield_qr(client, auth, active_account, monkeyp
     )
     assert r.status_code == 201 and r.json()["has_qr"] and r.json()["status"] == "confirmed"
     assert r.json()["source"] == "mock"
+    remaining = client.get(
+        f"{P}/slots", params={"account_id": active_account["id"], "date_from": d, "date_to": d}, headers=auth
+    ).json()
+    assert [s["capacity_left"] for s in remaining] == [1]
+    stale_booking = client.post(
+        f"{P}/permits/book",
+        json={"account_id": active_account["id"], "slot_id": s["id"], "date": s["date"], "period": s["period"], "visitors": 2},
+        headers=auth,
+    )
+    assert stale_booking.status_code == 409
     listed = client.get(f"{P}/permits", headers=auth)
     assert listed.status_code == 200 and listed.json()[0]["source"] == "mock"
     qr = client.get(f"{P}/permits/{r.json()['id']}/qr", headers=auth)

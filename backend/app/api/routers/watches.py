@@ -9,6 +9,7 @@ from app.db.session import get_db
 from app.models import Permit, User, Watch
 from app.schemas.nusuk import SlotOut, WatchCreate, WatchOut, WatchUpdate
 from app.services import account_service as acc_svc
+from app.services.booking_service import apply_mock_reservations
 from app.services.errors import NotFound
 from app.services.providers import get_provider
 from app.services.watch_service import run_locked
@@ -104,7 +105,7 @@ def live_slots(
 ):
     acc = acc_svc.get_owned_account(db, user.id, account_id)
     token = acc_svc.session_token(db, acc)
-    slots = get_provider().list_slots(token, date_from, date_to)
+    slots = apply_mock_reservations(db, get_provider().list_slots(token, date_from, date_to))
     return [
         SlotOut(id=s.id, date=s.date, period=s.period, capacity_left=s.capacity_left)
         for s in slots
