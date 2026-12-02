@@ -1,4 +1,5 @@
 import logging
+from threading import Event, Thread
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,11 +11,23 @@ from app.services.account_service import mark_expired, session_token
 from app.services.booking_service import apply_mock_reservations, book_slot
 from app.services.errors import ProviderError, ServiceError, SessionExpired, SlotUnavailable
 from app.services.notification_service import notify
-from app.services.otp_store import get_store
+from app.services.otp_store import OtpStore, get_store
 from app.services.providers import get_provider
 from app.services.providers.base import Slot
 
 log = logging.getLogger(__name__)
+_WATCH_LOCK_TTL = 120
+
+
+def _keep_watch_lock(store: OtpStore, key: str, token: str, stop: Event) -> None:
+    while not stop.wait(_WATCH_LOCK_TTL / 3):
+        try:
+            if not store.renew_lock(key, token, _WATCH_LOCK_TTL):
+                log.warning("watch lock lease lost for %s", key)
+                return
+        except Exception:
+            log.exception("failed to renew watch lock for %s", key)
+            return
 
 
 def matches(watch: Watch, slot: Slot) -> bool:
@@ -120,8 +133,16 @@ def run_locked(watch_id: int) -> bool:
     Returns False when another check of the same watch is already running."""
     store = get_store()
     key = f"watch:{watch_id}"
-    if not store.try_lock(key, 120):
+    lock_token = store.try_lock(key, _WATCH_LOCK_TTL)
+    if lock_token is None:
         return False
+    stop_renewal = Event()
+    renewal = Thread(
+        target=_keep_watch_lock,
+        args=(store, key, lock_token, stop_renewal),
+        daemon=True,
+    )
+    renewal.start()
     try:
         with db_session() as db:
             try:
@@ -137,5 +158,7 @@ def run_locked(watch_id: int) -> bool:
                     w.last_checked_at = utcnow()
                     db.commit()
     finally:
-        store.unlock(key)
+        stop_renewal.set()
+        renewal.join(timeout=1)
+        store.unlock(key, lock_token)
     return True

@@ -7,11 +7,46 @@ import pytest
 from app.models import Notification, NusukAccount, Watch
 from app.db.session import db_session
 from app.services.errors import ProviderError, SessionExpired, SlotUnavailable
+from app.services.otp_store import MemoryOtpStore
 from app.services.providers import get_provider
 from app.services.providers.base import Slot
 
 P = "/api/v1"
 D = date.today() + timedelta(days=3)
+
+
+def test_expired_lock_owner_cannot_unlock_new_owner(monkeypatch):
+    from app.services import otp_store
+
+    now = [100.0]
+    monkeypatch.setattr(otp_store.time, "time", lambda: now[0])
+    store = MemoryOtpStore()
+    old_owner = store.try_lock("watch:1", 2)
+    assert old_owner is not None
+
+    now[0] += 3
+    new_owner = store.try_lock("watch:1", 2)
+    assert new_owner is not None and new_owner != old_owner
+
+    assert store.unlock("watch:1", old_owner) is False
+    assert store.try_lock("watch:1", 2) is None
+    assert store.unlock("watch:1", new_owner) is True
+    assert store.try_lock("watch:1", 2) is not None
+
+
+def test_watch_lock_lease_can_be_renewed(monkeypatch):
+    from app.services import otp_store
+
+    now = [100.0]
+    monkeypatch.setattr(otp_store.time, "time", lambda: now[0])
+    store = MemoryOtpStore()
+    token = store.try_lock("watch:1", 2)
+    assert token is not None
+
+    now[0] += 1
+    assert store.renew_lock("watch:1", token, 2) is True
+    now[0] += 1.5
+    assert store.try_lock("watch:1", 2) is None
 
 
 @pytest.fixture

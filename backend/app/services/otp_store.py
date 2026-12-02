@@ -1,4 +1,5 @@
 import hmac
+import secrets
 import time
 from abc import ABC, abstractmethod
 from hashlib import sha256
@@ -24,11 +25,16 @@ class OtpStore(ABC):
         """True if the caller may proceed now; False while still cooling down."""
 
     @abstractmethod
-    def try_lock(self, key: str, ttl: int) -> bool:
-        """Non-blocking lock. True if acquired."""
+    def try_lock(self, key: str, ttl: int) -> str | None:
+        """Return a lock ownership token, or None if another owner holds the lock."""
 
     @abstractmethod
-    def unlock(self, key: str) -> None: ...
+    def renew_lock(self, key: str, token: str, ttl: int) -> bool:
+        """Extend a lock only while token still owns it."""
+
+    @abstractmethod
+    def unlock(self, key: str, token: str) -> bool:
+        """Release only if token still owns the lock."""
 
     @abstractmethod
     def verify(self, challenge_id: str, value: str) -> bool:
@@ -47,11 +53,32 @@ class RedisOtpStore(OtpStore):
     def cooldown(self, key: str, seconds: int) -> bool:
         return bool(self._r.set(f"cool:{key}", 1, nx=True, ex=seconds))
 
-    def try_lock(self, key: str, ttl: int) -> bool:
-        return bool(self._r.set(f"lock:{key}", 1, nx=True, ex=ttl))
+    def try_lock(self, key: str, ttl: int) -> str | None:
+        token = secrets.token_urlsafe(24)
+        return token if self._r.set(f"lock:{key}", token, nx=True, ex=ttl) else None
 
-    def unlock(self, key: str) -> None:
-        self._r.delete(f"lock:{key}")
+    def renew_lock(self, key: str, token: str, ttl: int) -> bool:
+        return bool(
+            self._r.eval(
+                "if redis.call('get', KEYS[1]) == ARGV[1] then "
+                "return redis.call('pexpire', KEYS[1], ARGV[2]) else return 0 end",
+                1,
+                f"lock:{key}",
+                token,
+                ttl * 1000,
+            )
+        )
+
+    def unlock(self, key: str, token: str) -> bool:
+        return bool(
+            self._r.eval(
+                "if redis.call('get', KEYS[1]) == ARGV[1] then "
+                "return redis.call('del', KEYS[1]) else return 0 end",
+                1,
+                f"lock:{key}",
+                token,
+            )
+        )
 
     def verify(self, challenge_id: str, value: str) -> bool:
         key = f"otp:{challenge_id}"
@@ -73,7 +100,7 @@ class MemoryOtpStore(OtpStore):
     def __init__(self) -> None:
         self._d: dict[str, tuple[str, float, int]] = {}
         self._cool: dict[str, float] = {}
-        self._locks: set[str] = set()
+        self._locks: dict[str, tuple[str, float]] = {}
 
     def put(self, challenge_id: str, value: str, ttl: int | None = None) -> None:
         self._d[challenge_id] = (value, time.time() + (ttl or get_settings().otp_ttl_seconds), 0)
@@ -84,14 +111,28 @@ class MemoryOtpStore(OtpStore):
         self._cool[key] = time.time() + seconds
         return True
 
-    def try_lock(self, key: str, ttl: int) -> bool:
-        if key in self._locks:
+    def try_lock(self, key: str, ttl: int) -> str | None:
+        now = time.time()
+        current = self._locks.get(key)
+        if current and current[1] > now:
+            return None
+        token = secrets.token_urlsafe(24)
+        self._locks[key] = (token, now + ttl)
+        return token
+
+    def renew_lock(self, key: str, token: str, ttl: int) -> bool:
+        current = self._locks.get(key)
+        if current is None or current[0] != token or current[1] <= time.time():
             return False
-        self._locks.add(key)
+        self._locks[key] = (token, time.time() + ttl)
         return True
 
-    def unlock(self, key: str) -> None:
-        self._locks.discard(key)
+    def unlock(self, key: str, token: str) -> bool:
+        current = self._locks.get(key)
+        if current is None or current[0] != token:
+            return False
+        del self._locks[key]
+        return True
 
     def verify(self, challenge_id: str, value: str) -> bool:
         item = self._d.get(challenge_id)
