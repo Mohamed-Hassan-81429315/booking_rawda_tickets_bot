@@ -14,6 +14,8 @@ const refreshSoon = (qc: ReturnType<typeof useQueryClient>) => () => {
   return run();
 };
 
+export const useMeta = () =>
+  useQuery({ queryKey: ["meta"], queryFn: () => api<{ provider: string; demo: boolean }>("/meta"), staleTime: 5 * 60_000 });
 export const useAccounts = () => useQuery({ queryKey: ["accounts"], queryFn: () => api<Account[]>("/accounts") });
 export const useWatches = () => useQuery({ queryKey: ["watches"], queryFn: () => api<Watch[]>("/watches"), refetchInterval: 5000 });
 export const usePermits = () => useQuery({ queryKey: ["permits"], queryFn: () => api<Permit[]>("/permits") });
@@ -36,7 +38,8 @@ export function useDeleteAccount() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: (id: number) => api(`/accounts/${id}`, "DELETE"), onSuccess: inv(qc, "accounts", "watches") });
 }
-export const useStartLogin = () => useMutation({ mutationFn: (id: number) => api(`/accounts/${id}/login/start`, "POST") });
+export const useStartLogin = () =>
+  useMutation({ mutationFn: (id: number) => api<{ detail: string; delivery: "sent" | "log" }>(`/accounts/${id}/login/start`, "POST") });
 export function useVerifyLogin() {
   const qc = useQueryClient();
   return useMutation({

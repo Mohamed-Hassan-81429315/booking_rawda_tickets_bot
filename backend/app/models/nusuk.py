@@ -65,6 +65,7 @@ class Permit(Base):
     slot_period: Mapped[str] = mapped_column(String(20))
     visitors: Mapped[int] = mapped_column(default=1)
     status: Mapped[str] = mapped_column(String(20), default="confirmed")  # confirmed|needs_review
+    source: Mapped[str] = mapped_column(String(20), default="mock")  # which provider issued it: mock|official
     qr_png: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     qr_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

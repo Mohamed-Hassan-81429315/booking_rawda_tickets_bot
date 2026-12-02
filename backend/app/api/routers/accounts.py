@@ -3,10 +3,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import current_user
+from app.core.config import get_settings
 from app.db.session import get_db
 from app.models import NusukAccount, User
 from app.schemas.nusuk import AccountCreate, AccountOut, OtpVerify
 from app.services import account_service as svc
+from app.services import mailer
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
 
@@ -34,7 +36,9 @@ def delete_account(account_id: int, user: User = Depends(current_user), db: Sess
 @router.post("/{account_id}/login/start", status_code=202)
 def login_start(account_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
     svc.start_login(db, svc.get_owned_account(db, user.id, account_id))
-    return {"detail": "OTP requested. Enter the code sent to the account owner."}
+    # "log" = development fallback: SMTP is not configured, so the code was only printed in the server log.
+    delivery = "sent" if (get_settings().provider != "mock" or mailer.smtp_configured()) else "log"
+    return {"detail": "OTP requested. Enter the code sent to the account owner.", "delivery": delivery}
 
 
 @router.post("/{account_id}/login/verify", response_model=AccountOut)

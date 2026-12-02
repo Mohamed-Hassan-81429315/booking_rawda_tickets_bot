@@ -84,6 +84,7 @@ class PermitOut(BaseModel):
     slot_period: str
     visitors: int
     status: str
+    source: str
     has_qr: bool
     created_at: datetime
 

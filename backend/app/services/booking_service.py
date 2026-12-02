@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.models import NusukAccount, Permit, Watch
 from app.services.account_service import mark_expired, session_token
 from app.services.errors import SessionExpired
@@ -26,6 +27,7 @@ def book_slot(db: Session, acc: NusukAccount, slot: Slot, visitors: int, watch: 
         slot_period=slot.period,
         visitors=visitors,
         status="confirmed" if qr_png else "needs_review",
+        source=get_settings().provider,
         qr_png=qr_png,
         qr_text=qr_text,
     )

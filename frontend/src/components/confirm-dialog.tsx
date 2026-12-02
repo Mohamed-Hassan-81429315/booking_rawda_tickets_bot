@@ -1,5 +1,5 @@
 "use client";
-import { TriangleAlert } from "lucide-react";
+import { Bot, TriangleAlert } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -10,12 +10,14 @@ type Props = {
   confirmLabel: string;
   cancelLabel?: string;
   busy?: boolean;
+  busyLabel?: string;
+  tone?: "destructive" | "default";
   onConfirm: () => void;
   onCancel: () => void;
 };
 
 /** Modal confirmation built on the native <dialog>: focus trap, Esc to close and screen-reader semantics come for free. */
-export function ConfirmDialog({ open, title, description, confirmLabel, cancelLabel = "إلغاء", busy, onConfirm, onCancel }: Props) {
+export function ConfirmDialog({ open, title, description, confirmLabel, cancelLabel = "إلغاء", busy, busyLabel = "جارٍ التنفيذ…", tone = "destructive", onConfirm, onCancel }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -36,14 +38,14 @@ export function ConfirmDialog({ open, title, description, confirmLabel, cancelLa
     >
       {open && (
         <div className="animate-fade-up p-6">
-          <div className="mb-4 grid h-11 w-11 place-items-center rounded-full bg-destructive/10 text-destructive">
-            <TriangleAlert className="h-5 w-5" aria-hidden />
+          <div className={`mb-4 grid h-11 w-11 place-items-center rounded-full ${tone === "destructive" ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}>
+            {tone === "destructive" ? <TriangleAlert className="h-5 w-5" aria-hidden /> : <Bot className="h-5 w-5" aria-hidden />}
           </div>
           <h2 id="confirm-title" className="text-lg font-semibold">{title}</h2>
           <p id="confirm-desc" className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
           <div className="mt-6 flex justify-end gap-2">
             <Button variant="outline" autoFocus disabled={busy} onClick={onCancel}>{cancelLabel}</Button>
-            <Button variant="destructive" disabled={busy} onClick={onConfirm}>{busy ? "جارٍ الحذف…" : confirmLabel}</Button>
+            <Button variant={tone === "destructive" ? "destructive" : "default"} disabled={busy} onClick={onConfirm}>{busy ? busyLabel : confirmLabel}</Button>
           </div>
         </div>
       )}
