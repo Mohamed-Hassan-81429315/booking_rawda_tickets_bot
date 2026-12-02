@@ -8,6 +8,7 @@ import { Input, Select } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAccounts, useBook, useSlots } from "@/hooks/use-api";
 import { PERIOD_AR, fmtDate, todayISO } from "@/lib/utils";
+import Link from "next/link";
 
 export default function DashboardPage() {
   const { data: accounts = [] } = useAccounts();
@@ -40,6 +41,12 @@ export default function DashboardPage() {
               <div className="space-y-1.5"><Label htmlFor="to">إلى</Label><Input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
               <div className="space-y-1.5"><Label htmlFor="vis">عدد الزوار</Label><Input id="vis" type="number" min={1} max={10} value={visitors} onChange={(e) => setVisitors(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} /></div>
             </div>
+            <div className="flex items-center justify-between gap-3">
+              <Button variant="outline" size="sm" disabled={slots.isFetching} onClick={() => slots.refetch()}>
+                {slots.isFetching ? "جارٍ البحث…" : "ابحث الآن"}
+              </Button>
+              {slots.data && <p className="text-xs text-muted-foreground">آخر تحديث تلقائي كل ٥ ثوانٍ</p>}
+            </div>
             <ErrorText error={slots.error ?? book.error} />
             {slots.isFetching && !slots.data ? <p className="text-muted-foreground">جارٍ البحث…</p> : open.length === 0 ? (
               <p className="text-muted-foreground">لا توجد مواعيد متاحة في هذه الفترة. أنشئ مراقبة لتُبلَّغ فور توفر موعد.</p>
@@ -53,7 +60,12 @@ export default function DashboardPage() {
                 ))}
               </ul>
             )}
-            {book.isSuccess && <p role="status" className="text-sm text-primary">تم الحجز. تجد التصريح ورمز QR في صفحة «التصاريح».</p>}
+            {book.isSuccess && (
+              <p role="status" className="flex items-center gap-2 text-sm text-primary">
+                تم الحجز بنجاح.
+                <Link className="font-semibold underline underline-offset-4" href="/permits">عرض التصريح ورمز QR</Link>
+              </p>
+            )}
           </>
         )}
       </section>

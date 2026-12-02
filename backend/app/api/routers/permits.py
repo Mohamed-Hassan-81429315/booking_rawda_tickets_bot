@@ -18,7 +18,7 @@ def _out(p: Permit) -> PermitOut:
     return PermitOut(
         id=p.id, account_id=p.account_id, reference=p.reference, slot_date=p.slot_date,
         slot_period=p.slot_period, visitors=p.visitors, status=p.status,
-        has_qr=p.qr_png is not None, created_at=p.created_at,
+        source=p.source, has_qr=p.qr_png is not None, created_at=p.created_at,
     )
 
 

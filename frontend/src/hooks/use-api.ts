@@ -9,14 +9,20 @@ const inv = (qc: ReturnType<typeof useQueryClient>, ...keys: string[]) => () =>
 export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => api<{ id: number; email: string; full_name: string | null }>("/auth/me") });
 /** A background check may finish a moment after the request returns, so refresh once now and once shortly after. */
 const refreshSoon = (qc: ReturnType<typeof useQueryClient>) => () => {
-  const run = () => Promise.all(["watches", "permits", "notifications"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+  const run = () => Promise.all(["watches", "permits", "notifications", "slots"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
   setTimeout(run, 2500);
   return run();
 };
 
 export const useAccounts = () => useQuery({ queryKey: ["accounts"], queryFn: () => api<Account[]>("/accounts") });
 export const useWatches = () => useQuery({ queryKey: ["watches"], queryFn: () => api<Watch[]>("/watches"), refetchInterval: 5000 });
-export const usePermits = () => useQuery({ queryKey: ["permits"], queryFn: () => api<Permit[]>("/permits"), refetchInterval: 5000 });
+export const usePermits = () =>
+  useQuery({
+    queryKey: ["permits"],
+    queryFn: () => api<Permit[]>("/permits"),
+    refetchInterval: 5000,
+    retry: 2,
+  });
 export const useNotifications = () =>
   useQuery({ queryKey: ["notifications"], queryFn: () => api<Notification[]>("/notifications"), refetchInterval: 15000 });
 
@@ -26,6 +32,7 @@ export const useSlots = (accountId: number | null, from: string, to: string) =>
     queryFn: () => api<Slot[]>(`/slots?account_id=${accountId}&date_from=${from}&date_to=${to}`),
     enabled: accountId !== null && from <= to,
     retry: false,
+    refetchInterval: accountId !== null ? 5000 : false,
   });
 
 export function useCreateAccount() {
@@ -63,7 +70,7 @@ export function useCheckWatch() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => api<Watch>(`/watches/${id}/check`, "POST"),
-    onSuccess: inv(qc, "watches", "permits", "notifications"),
+    onSuccess: inv(qc, "watches", "permits", "notifications", "slots"),
   });
 }
 export function useDeleteWatch() {
@@ -74,7 +81,7 @@ export function useBook() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (b: { account_id: number; slot_id: string; date: string; period: string; visitors: number }) => api<Permit>("/permits/book", "POST", b),
-    onSuccess: inv(qc, "permits", "notifications", "accounts"),
+    onSuccess: inv(qc, "permits", "notifications", "accounts", "slots", "watches"),
   });
 }
 export function useReadMany() {

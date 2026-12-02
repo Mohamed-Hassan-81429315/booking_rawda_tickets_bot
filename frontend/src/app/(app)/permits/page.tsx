@@ -1,6 +1,8 @@
 "use client";
 import { Check, Download, Mail, MessageSquare, Send, Share2, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ErrorText } from "@/components/error-text";
+import { Button } from "@/components/ui/button";
 import { useAccounts, usePermits, useQrBlob } from "@/hooks/use-api";
 import type { Account, Permit } from "@/lib/types";
 import { PERIOD_AR, cn, shortDate } from "@/lib/utils";
@@ -236,13 +238,20 @@ function Ticket({ p, account }: { p: Permit; account?: Account }) {
 }
 
 export default function PermitsPage() {
-  const { data = [], isLoading } = usePermits();
+  const { data = [], isLoading, isError, error, refetch, isFetching } = usePermits();
   const { data: accounts = [] } = useAccounts();
   const byId = new Map(accounts.map((a) => [a.id, a]));
   return (
     <div className="mx-auto max-w-xl space-y-5">
       <h1 className="text-2xl font-bold">التصاريح</h1>
-      {isLoading ? <p className="text-muted-foreground">جارٍ التحميل…</p> : data.length === 0 ? <p className="text-muted-foreground">لا توجد تصاريح بعد. ستظهر هنا فور إتمام أي حجز.</p> : (
+      {isLoading ? <p className="text-muted-foreground">جارٍ التحميل…</p> : isError ? (
+        <div className="space-y-3 rounded-lg border border-border bg-card p-4">
+          <ErrorText error={error} />
+          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
+            {isFetching ? "جارٍ إعادة المحاولة…" : "إعادة المحاولة"}
+          </Button>
+        </div>
+      ) : data.length === 0 ? <p className="text-muted-foreground">لا توجد تصاريح بعد. ستظهر هنا فور إتمام أي حجز.</p> : (
         // dir="ltr" on the scroller puts its scrollbar on the right; content stays RTL
         <div dir="ltr" className="max-h-[calc(100vh-9rem)] overflow-y-auto pe-2 [scrollbar-width:thin]">
           <div dir="rtl" className="space-y-4">{data.map((p) => <Ticket key={p.id} p={p} account={byId.get(p.account_id)} />)}</div>
