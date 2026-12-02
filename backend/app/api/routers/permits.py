@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import current_user
+from app.core.security import decode_permit_qr_download_token
 from app.db.session import get_db
 from app.models import Notification, Permit, User
 from app.schemas.nusuk import BookRequest, NotificationOut, PermitOut
@@ -10,7 +11,6 @@ from app.services import account_service as acc_svc
 from app.services.booking_service import apply_mock_reservations, book_slot
 from app.services.errors import NotFound, SlotUnavailable
 from app.services.providers import get_provider
-from app.core.security import decode_permit_qr_download_token
 
 router = APIRouter(tags=["permits"])
 

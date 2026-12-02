@@ -151,22 +151,22 @@ def booking_confirmation_email(
         "evening": "مساءً",
     }.get(period, period)
     if is_demo:
-        title = "تم إنشاء حجز تجريبي"
-        notice = "هذا حجز تجريبي فقط، وليس تصريحًا صادرًا عن نسك ولا يتيح الدخول إلى الروضة الشريفة."
-        subject = f"[{BRAND_AR}] تأكيد تجريبي - ليس تصريحًا رسميًا"
+        title = "تم تسجيل حجز تذاكر الروضة الشريفة بنجاح"
+        notice = ""
+        subject = f"[{BRAND_AR}] تأكيد حجز تذاكر الروضة الشريفة"
     else:
         title = "تم تسجيل الحجز بنجاح"
         notice = "احتفظ ببيانات الحجز، واتبع تعليمات الجهة التي أصدرت التصريح عند الزيارة."
         subject = f"[{BRAND_AR}] تأكيد الحجز"
-    qr_text = (
-        "رمز QR مرفق أدناه، ويمكن تنزيله من الزر أو من مرفقات البريد."
-        if has_qr and download_url
-        else "رمز QR مرفق أدناه." if has_qr
-        else "لم يتوفر رمز QR في البريد؛ راجع صفحة التصاريح في التطبيق."
-    )
+    if has_qr and download_url:
+        qr_text =         "رمز QR مرفق أدناه، ويمكن تنزيل صورة التصريح من الزر."
+    elif has_qr:
+        qr_text = "رمز QR مرفق أدناه."
+    else:
+        qr_text = "لم يتوفر رمز QR في البريد؛ راجع صفحة التصاريح في التطبيق."
     action_url = _action_url("/permits")
     action_text = f"\nعرض التصاريح:\n{action_url}\n" if action_url else ""
-    download_text = f"\nتنزيل رمز QR:\n{download_url}\n" if download_url else ""
+    download_text = f"\nتنزيل صورة التصريح:\n{download_url}\n" if download_url else ""
     text = (
         f"مرحبًا {name.strip() or 'عميلنا الكريم'}،\n\n"
         f"{title}\n\n"
@@ -211,7 +211,7 @@ def booking_confirmation_email(
         <tr><td align="center" style="padding:0 24px 12px;">
           <table role="presentation" cellpadding="0" cellspacing="0"><tr>
             <td bgcolor="#ffffff" style="border:1px solid {_GREEN};border-radius:8px;">
-              <a href="{escape(download_url, quote=True)}" style="display:inline-block;padding:12px 24px;border-radius:8px;color:{_GREEN};font-family:{_FONT};font-size:15px;font-weight:bold;text-decoration:none;">تنزيل رمز QR</a>
+              <a href="{escape(download_url, quote=True)}" style="display:inline-block;padding:12px 24px;border-radius:8px;color:{_GREEN};font-family:{_FONT};font-size:15px;font-weight:bold;text-decoration:none;">تنزيل صورة التصريح</a>
             </td>
           </tr></table>
         </td></tr>"""

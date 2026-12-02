@@ -1,12 +1,41 @@
-from datetime import date, timedelta
-from urllib.parse import urlparse
 import re
+from datetime import date, datetime, timedelta, timezone
+from urllib.parse import urlparse
 
+import jwt
+
+from app.core.config import get_settings
+from app.core.security import (
+    create_access_token,
+    create_permit_qr_download_token,
+    decode_access_token,
+    decode_permit_qr_download_token,
+)
 from app.db.session import db_session
 from app.models import Notification, Permit, Watch
 from app.services.watch_service import check_watch
 
 P = "/api/v1"
+
+
+def test_permit_qr_download_tokens_are_scoped_and_expire():
+    token = create_permit_qr_download_token(permit_id=5, user_id=9)
+    assert decode_permit_qr_download_token(token) == (9, 5)
+    assert decode_access_token(token) is None
+
+    expired = jwt.encode(
+        {
+            "sub": "permit-qr-download",
+            "purpose": "permit_qr_download",
+            "permit_id": 5,
+            "user_id": 9,
+            "exp": datetime.now(timezone.utc) - timedelta(seconds=1),
+        },
+        get_settings().secret_key,
+        algorithm="HS256",
+    )
+    assert decode_permit_qr_download_token(expired) is None
+    assert decode_permit_qr_download_token(create_access_token(9)) is None
 
 
 def test_auth_required(client):
