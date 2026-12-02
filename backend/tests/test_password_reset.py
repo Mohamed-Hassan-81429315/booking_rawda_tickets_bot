@@ -78,6 +78,15 @@ def test_session_email_button_opens_the_right_account(client, auth, sent_mail):
     assert f"/accounts#account={acc['id']}&amp;code={otp_from(mail)}" in mail["html"]
 
 
+def test_session_otp_template_escapes_name_and_has_no_broken_inline_images():
+    from app.services.email_templates import session_otp_email
+
+    _, _, html = session_otp_email('<img src=x onerror="alert(1)">', "123456", 5, 1)
+
+    assert "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;" in html
+    assert "cid:" not in html
+
+
 def test_in_development_a_mail_failure_is_visible_not_silent(client, monkeypatch):
     from app.services import mailer
     from app.services.errors import ProviderError

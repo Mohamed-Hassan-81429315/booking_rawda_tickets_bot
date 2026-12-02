@@ -39,7 +39,11 @@ def fake_otp_delivery(monkeypatch):
     """No Redis and no real SMTP in tests: keep OTPs in memory and capture outgoing mail."""
     sent: list[dict] = []
     monkeypatch.setattr(otp_store, "_STORE", MemoryOtpStore())
-    monkeypatch.setattr(mailer, "send_email", lambda to, subject, body, html=None: sent.append({"to": to, "subject": subject, "body": body, "html": html}))
+
+    def capture_email(to, subject, body, html=None, inline_png=None):
+        sent.append({"to": to, "subject": subject, "body": body, "html": html, "inline_png": inline_png})
+
+    monkeypatch.setattr(mailer, "send_email", capture_email)
     return sent
 
 

@@ -1,14 +1,20 @@
+import logging
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.models import NusukAccount, Permit, Watch
+from app.models import NusukAccount, Permit, User, Watch
+from app.services import mailer
 from app.services.account_service import mark_expired, session_token
-from app.services.errors import SessionExpired
+from app.services.email_templates import booking_confirmation_email
+from app.services.errors import ProviderError, SessionExpired
 from app.services.notification_service import notify
 from app.services.providers import get_provider
 from app.services.providers.base import Slot
 from app.services.qr_service import extract_qr
+
+log = logging.getLogger(__name__)
 
 
 def apply_mock_reservations(db: Session, slots: list[Slot]) -> list[Slot]:
@@ -36,6 +42,33 @@ def apply_mock_reservations(db: Session, slots: list[Slot]) -> list[Slot]:
     ]
 
 
+def _send_booking_email(db: Session, permit: Permit, acc: NusukAccount, qr_png: bytes | None) -> None:
+    user = db.get(User, permit.user_id)
+    if user is None:
+        raise RuntimeError(f"Permit {permit.id} has no associated user")
+    if not mailer.smtp_configured():
+        log.error("booking confirmation email not sent for permit %s: SMTP is not configured", permit.id)
+        notify(db, user.id, "error", "تم الحجز، لكن لم يُرسل بريد التأكيد لأن خدمة البريد غير مُعدّة.")
+        db.commit()
+        return
+
+    subject, body, html = booking_confirmation_email(
+        name=user.full_name or user.email.split("@")[0],
+        reference=permit.reference,
+        slot_date=permit.slot_date.isoformat(),
+        period=permit.slot_period,
+        visitors=permit.visitors,
+        has_qr=qr_png is not None,
+        is_demo=permit.source == "mock",
+    )
+    try:
+        mailer.send_email(user.email, subject, body, html, inline_png=qr_png)
+    except ProviderError as exc:
+        log.error("booking confirmation email failed for permit %s: %s", permit.id, exc.detail)
+        notify(db, user.id, "error", "تم الحجز، لكن تعذّر إرسال بريد التأكيد. يمكنك عرض التصريح من داخل التطبيق.")
+        db.commit()
+
+
 def book_slot(db: Session, acc: NusukAccount, slot: Slot, visitors: int, watch: Watch | None = None) -> Permit:
     token = session_token(db, acc)
     try:
@@ -58,9 +91,11 @@ def book_slot(db: Session, acc: NusukAccount, slot: Slot, visitors: int, watch: 
         qr_text=qr_text,
     )
     db.add(permit)
+    db.flush()
     notify(
         db, acc.user_id, "booked", f"تم الحجز: {slot.date} ({slot.period}) - مرجع {result.reference}",
         {"reference": result.reference, "date": slot.date.isoformat(), "period": slot.period, "visitors": visitors},
     )
     db.commit()
+    _send_booking_email(db, permit, acc, qr_png)
     return permit

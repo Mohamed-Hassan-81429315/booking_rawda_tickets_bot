@@ -58,6 +58,17 @@ def test_html_alternative_is_attached(monkeypatch):
     assert {p.get_content_type() for p in msg.iter_parts()} == {"text/plain", "text/html"}
 
 
+def test_inline_qr_is_related_to_html_alternative(monkeypatch):
+    FakeSMTP.instances.clear()
+    monkeypatch.setattr(mailer.smtplib, "SMTP", FakeSMTP)
+    real_send_email("to@x.com", "s", "plain body", '<img src="cid:permit-qr">', inline_png=b"\x89PNG")
+
+    msg = FakeSMTP.instances[0].last_message
+    image = next(part for part in msg.walk() if part.get_content_type() == "image/png")
+    assert image["Content-ID"] == "<permit-qr>"
+    assert image.get_content_disposition() == "inline"
+
+
 @pytest.mark.parametrize(
     "boom, expected",
     [

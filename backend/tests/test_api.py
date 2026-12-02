@@ -62,7 +62,7 @@ def test_accounts_are_isolated(client, auth, active_account):
     assert client.delete(f"{P}/accounts/{active_account['id']}", headers=h).status_code == 404
 
 
-def test_slots_and_manual_booking_yield_qr(client, auth, active_account, monkeypatch):
+def test_slots_and_manual_booking_yield_qr(client, auth, active_account, monkeypatch, sent_mail):
     from app.services.providers import get_provider
     from app.services.providers.base import Slot
 
@@ -85,6 +85,12 @@ def test_slots_and_manual_booking_yield_qr(client, auth, active_account, monkeyp
     )
     assert r.status_code == 201 and r.json()["has_qr"] and r.json()["status"] == "confirmed"
     assert r.json()["source"] == "mock"
+    confirmation = sent_mail[-1]
+    assert confirmation["to"] == "a@x.com"
+    assert r.json()["reference"] in confirmation["html"]
+    assert "ليس تصريحًا رسميًا" in confirmation["subject"]
+    assert "cid:permit-qr" in confirmation["html"]
+    assert confirmation["inline_png"].startswith(b"\x89PNG\r\n\x1a\n")
     remaining = client.get(
         f"{P}/slots", params={"account_id": active_account["id"], "date_from": d, "date_to": d}, headers=auth
     ).json()

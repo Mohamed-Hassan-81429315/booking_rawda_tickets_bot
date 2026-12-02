@@ -30,7 +30,13 @@ def explain(exc: Exception) -> str:
     return "تعذّر الاتصال بخادم البريد. تحقق من MAIL_HOST وMAIL_PORT والاتصال بالإنترنت."
 
 
-def send_email(to: str, subject: str, body: str, html: str | None = None) -> None:
+def send_email(
+    to: str,
+    subject: str,
+    body: str,
+    html: str | None = None,
+    inline_png: bytes | None = None,
+) -> None:
     s = get_settings()
     name = s.mail_from_name if "${" not in s.mail_from_name else "Nusuk Rawdah"
     msg = EmailMessage()
@@ -40,6 +46,13 @@ def send_email(to: str, subject: str, body: str, html: str | None = None) -> Non
     msg.set_content(body)
     if html:
         msg.add_alternative(html, subtype="html")
+        if inline_png:
+            msg.get_payload()[-1].add_related(
+                inline_png,
+                maintype="image",
+                subtype="png",
+                cid="<permit-qr>",
+            )
     try:
         if s.mail_port == 465:
             smtp = smtplib.SMTP_SSL(s.mail_host, s.mail_port, timeout=15, context=ssl.create_default_context())

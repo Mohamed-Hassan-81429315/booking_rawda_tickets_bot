@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { CopyCodeButton } from "@/components/copy-code-button";
 import { ErrorText } from "@/components/error-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -41,9 +42,10 @@ function AccountRow({ acc, prefillCode }: { acc: Account; prefillCode?: string }
         {sent ? (
           <>
           <p role="status" className="text-sm text-muted-foreground">أُرسل رمز التحقق إلى بريد صاحب الحساب. ينتهي خلال 5 دقائق ويُستخدم مرة واحدة.</p>
-          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); verify.mutate({ id: acc.id, otp }, { onSuccess: () => { setSent(false); setOtp(""); } }); }}>
-            <Input dir="ltr" inputMode="numeric" placeholder="رمز التحقق" aria-label="رمز التحقق" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} required minLength={4} maxLength={10} />
-            <Button disabled={verify.isPending}>تأكيد</Button>
+          <form className="flex flex-wrap items-start gap-2" onSubmit={(e) => { e.preventDefault(); verify.mutate({ id: acc.id, otp }, { onSuccess: () => { setSent(false); setOtp(""); } }); }}>
+            <Input className="min-w-[150px] flex-1" dir="ltr" inputMode="numeric" autoComplete="one-time-code" placeholder="رمز التحقق" aria-label="رمز التحقق" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} required minLength={4} maxLength={10} />
+            <CopyCodeButton code={otp} />
+            <Button type="submit" disabled={verify.isPending}>تأكيد</Button>
           </form>
           </>
         ) : (

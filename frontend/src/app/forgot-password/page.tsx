@@ -2,6 +2,7 @@
 import { Check, MailCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CopyCodeButton } from "@/components/copy-code-button";
 import { ErrorText } from "@/components/error-text";
 import { GenerateButton, GeneratedNote } from "@/components/password-generator";
 import { PasswordInput } from "@/components/password-input";
@@ -129,8 +130,11 @@ export default function ForgotPasswordPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="f-otp">رمز التحقق</Label>
-                <Input id="f-otp" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="------"
-                  className="text-center font-mono text-xl tracking-[0.5em]" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+                <div className="flex flex-wrap items-start gap-2">
+                  <Input id="f-otp" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="------"
+                    className="min-w-[150px] flex-1 text-center font-mono text-xl tracking-[0.5em]" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+                  <CopyCodeButton code={otp} />
+                </div>
                 <button type="button" disabled={cooldown > 0 || busy} onClick={() => sendCode()}
                   className={cn("text-xs underline-offset-4", cooldown > 0 ? "text-muted-foreground" : "text-primary hover:underline")}>
                   {cooldown > 0 ? `إعادة الإرسال بعد ${cooldown} ثانية` : "لم يصلك الرمز؟ أعد الإرسال"}
