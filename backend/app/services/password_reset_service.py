@@ -24,10 +24,12 @@ def request_reset(db: Session, email: str) -> None:
     s = get_settings()
     user = db.scalar(select(User).where(User.email == email))
     if not user or not user.is_active:
+        log.info("password reset requested for an unknown or inactive email: no mail sent")
         return
     key = _key(email)
     store = get_store()
     if not store.cooldown(key, s.reset_resend_seconds):
+        log.info("password reset for %s ignored: a code was sent less than %ss ago", email, s.reset_resend_seconds)
         return
     code = f"{secrets.randbelow(10**6):06d}"
     store.put(key, digest(key, code), s.reset_otp_ttl_seconds)
@@ -37,8 +39,9 @@ def request_reset(db: Session, email: str) -> None:
             subject, text, html = reset_otp_email(user.full_name or email.split("@")[0], email, code, minutes)
             mailer.send_email(email, subject, text, html)
         except ProviderError:
-            store.clear_cooldown(key)
-            log.error("password reset email could not be sent to %s", email)
+            log.error("password reset email could not be sent")
+            if not s.is_production:
+                raise  # in development show the real cause instead of pretending it worked
     elif s.is_production:
         log.error("SMTP not configured; password reset code not delivered")
     else:

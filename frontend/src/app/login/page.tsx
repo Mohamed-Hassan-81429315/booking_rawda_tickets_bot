@@ -74,6 +74,9 @@ export default function LoginPage() {
             ليس لديك حساب؟{" "}
             <Link href="/register" className="font-medium text-primary underline-offset-4 hover:underline">أنشئ حسابًا</Link>
           </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            <Link href="/about" className="font-medium text-primary underline-offset-4 hover:underline">تعرّف على المنصة</Link>
+          </p>
         </div>
       </section>
     </main>

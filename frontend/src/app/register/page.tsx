@@ -141,6 +141,8 @@ export default function RegisterPage() {
         </div>
         <p className="mt-6 text-center text-sm text-muted-foreground">
           لديك حساب؟ <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">سجّل الدخول</Link>
+          {" · "}
+          <Link href="/about" className="font-medium text-primary underline-offset-4 hover:underline">تعرّف على المنصة</Link>
         </p>
       </div>
     </main>

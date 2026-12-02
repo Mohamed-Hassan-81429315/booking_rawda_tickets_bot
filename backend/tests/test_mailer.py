@@ -56,3 +56,26 @@ def test_html_alternative_is_attached(monkeypatch):
     msg = FakeSMTP.instances[0].last_message
     assert msg.is_multipart()
     assert {p.get_content_type() for p in msg.iter_parts()} == {"text/plain", "text/html"}
+
+
+@pytest.mark.parametrize(
+    "boom, expected",
+    [
+        (mailer.smtplib.SMTPAuthenticationError(535, b"bad credentials"), "تسجيل الدخول"),
+        (mailer.smtplib.SMTPRecipientsRefused({"a@b.c": (550, b"no")}), "المستلم"),
+        (mailer.smtplib.SMTPSenderRefused(553, b"no", "x@y.z"), "المرسل"),
+        (OSError("network down"), "الاتصال"),
+    ],
+)
+def test_smtp_failures_get_a_clear_reason(monkeypatch, boom, expected):
+    class Failing(FakeSMTP):
+        def login(self, user, password):
+            raise boom
+
+        def send_message(self, msg):
+            raise boom
+
+    monkeypatch.setattr(mailer.smtplib, "SMTP", Failing)
+    with pytest.raises(ProviderError) as e:
+        real_send_email("to@x.com", "s", "b")
+    assert expected in e.value.detail
