@@ -61,9 +61,13 @@ def test_otp_is_emailed_to_account_owner(client, auth, sent_mail):
     assert "رمز التحقق" in sent_mail[0]["body"]
 
 
-def test_otp_falls_back_to_user_email_for_phone_identifier(client, auth, sent_mail):
-    _start(client, auth, "0501234567")
-    assert sent_mail[0]["to"] == "a@x.com"
+def test_account_identifier_must_be_an_email_address(client, auth):
+    response = client.post(
+        f"{P}/accounts",
+        json={"label": "Main", "identifier": "0501234567"},
+        headers=auth,
+    )
+    assert response.status_code == 422
 
 
 def test_wrong_otp_rejected_and_code_is_single_use(client, auth, sent_mail):

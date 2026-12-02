@@ -98,7 +98,7 @@ export default function AccountsPage() {
         <CardContent>
           <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={(e) => { e.preventDefault(); create.mutate({ label, identifier }, { onSuccess: () => { setLabel(""); setIdentifier(""); } }); }}>
             <div className="space-y-1.5"><Label htmlFor="label">اسم الحساب</Label><Input id="label" required maxLength={100} value={label} onChange={(e) => setLabel(e.target.value)} /></div>
-            <div className="space-y-1.5"><Label htmlFor="ident">البريد أو رقم الجوال في نسك</Label><Input id="ident" dir="ltr" required minLength={3} value={identifier} onChange={(e) => setIdentifier(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label htmlFor="ident">البريد الإلكتروني في نسك</Label><Input id="ident" type="email" dir="ltr" autoComplete="email" inputMode="email" required maxLength={255} value={identifier} onChange={(e) => setIdentifier(e.target.value)} /></div>
             <Button disabled={create.isPending}>إضافة</Button>
           </form>
           <div className="mt-2"><ErrorText error={create.error} /></div>
