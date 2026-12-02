@@ -124,7 +124,7 @@ def test_monitor_notifies_once_and_auto_books(client, auth, active_account, monk
         check_watch(db, w["id"])
         check_watch(db, w["id"])  # no double booking
         assert db.query(Permit).count() == 1
-        assert db.get(Watch, w["id"]).is_active is False
+        assert db.get(Watch, w["id"]).is_active is True
 
 
 def test_expired_session_pauses_watch(client, auth, active_account):

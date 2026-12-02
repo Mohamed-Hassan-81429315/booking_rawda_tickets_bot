@@ -15,7 +15,6 @@ from app.services.providers import get_provider
 from app.services.providers.base import Slot
 
 log = logging.getLogger(__name__)
-MAX_BOOK_ATTEMPTS = 3
 
 
 def matches(watch: Watch, slot: Slot) -> bool:
@@ -42,12 +41,9 @@ def check_watch(db: Session, watch_id: int) -> None:
     watch = db.get(Watch, watch_id)
     if not watch or not watch.is_active:
         return
-    already_booked = db.scalar(select(Permit.id).where(Permit.watch_id == watch.id).limit(1))
-    if already_booked:
-        watch.is_active = False
-        watch.last_error = None
-        db.commit()
-        return
+    booked_slots = set(
+        db.execute(select(Permit.slot_date, Permit.slot_period).where(Permit.watch_id == watch.id)).all()
+    )
     acc = db.get(NusukAccount, watch.account_id)
     prev_error = watch.last_error  # so the same error is not notified again on every 30s cycle
     try:
@@ -68,7 +64,10 @@ def check_watch(db: Session, watch_id: int) -> None:
 
     watch.last_error = None
     watch.last_checked_at = utcnow()
-    found = [s for s in slots if matches(watch, s)]
+    found = [
+        s for s in slots
+        if matches(watch, s) and (s.date, s.period) not in booked_slots
+    ]
     seen = set(watch.notified_slot_ids or [])
     fresh = [s for s in found if s.id not in seen]
     if fresh:  # one notification per check, however many slots opened
@@ -84,14 +83,12 @@ def check_watch(db: Session, watch_id: int) -> None:
     db.commit()
 
     if watch.auto_book and found:
-        # Try a few matching slots: if the first is taken between listing and booking, move to the next.
-        for slot in found[:MAX_BOOK_ATTEMPTS]:
+        booked_any = False
+        for slot in found:
             try:
                 book_slot(db, acc, slot, watch.visitors, watch)
-                watch.is_active = False  # one permit per watch
-                watch.last_error = None
-                db.commit()
-                return
+                booked_slots.add((slot.date, slot.period))
+                booked_any = True
             except SlotUnavailable:
                 log.info("watch %s: slot %s taken before booking, trying next", watch.id, slot.id)
             except SessionExpired:  # session ended between listing and booking: pause once, resume on re-login
@@ -111,10 +108,11 @@ def check_watch(db: Session, watch_id: int) -> None:
                 watch.last_error = "unexpected_error"
                 db.commit()
                 return
-        if prev_error != "slots_taken":
+        if not booked_any and prev_error != "slots_taken":
             notify(db, watch.user_id, "error", "المواعيد المتاحة حُجزت قبل إتمام الحجز. ستستمر المراقبة.")
-        watch.last_error = "slots_taken"
-        db.commit()
+        if not booked_any:
+            watch.last_error = "slots_taken"
+            db.commit()
 
 
 def run_locked(watch_id: int) -> bool:

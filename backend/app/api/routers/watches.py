@@ -24,25 +24,27 @@ def _owned(db: Session, user: User, watch_id: int) -> Watch:
     return w
 
 
-def _out(w: Watch, permit_id: int | None) -> WatchOut:
+def _out(w: Watch, permit_summary: tuple[int | None, int] | None) -> WatchOut:
     out = WatchOut.model_validate(w)
-    out.permit_id = permit_id
+    out.permit_id, out.permit_count = permit_summary or (None, 0)
     return out
 
 
-def _permit_ids(db: Session, ids: list[int]) -> dict[int, int]:
+def _permit_summaries(db: Session, ids: list[int]) -> dict[int, tuple[int, int]]:
     if not ids:
         return {}
     rows = db.execute(
-        select(Permit.watch_id, func.max(Permit.id)).where(Permit.watch_id.in_(ids)).group_by(Permit.watch_id)
+        select(Permit.watch_id, func.max(Permit.id), func.count(Permit.id))
+        .where(Permit.watch_id.in_(ids))
+        .group_by(Permit.watch_id)
     ).all()
-    return {wid: pid for wid, pid in rows}
+    return {watch_id: (permit_id, count) for watch_id, permit_id, count in rows}
 
 
 @router.get("/watches", response_model=list[WatchOut])
 def list_watches(user: User = Depends(current_user), db: Session = Depends(get_db)):
     rows = db.scalars(select(Watch).where(Watch.user_id == user.id).order_by(Watch.id.desc())).all()
-    permits = _permit_ids(db, [w.id for w in rows])
+    permits = _permit_summaries(db, [w.id for w in rows])
     return [_out(w, permits.get(w.id)) for w in rows]
 
 
@@ -72,7 +74,7 @@ def update_watch(
     db.commit()
     if w.is_active:
         background.add_task(run_locked, w.id)
-    return _out(w, _permit_ids(db, [w.id]).get(w.id))
+    return _out(w, _permit_summaries(db, [w.id]).get(w.id))
 
 
 @router.post("/watches/{watch_id}/check", response_model=WatchOut)
@@ -85,7 +87,7 @@ def check_now(watch_id: int, user: User = Depends(current_user), db: Session = D
         raise HTTPException(409, "جارٍ فحص هذه المراقبة الآن، حاول بعد لحظات.")
     db.expire_all()
     w = _owned(db, user, watch_id)
-    return _out(w, _permit_ids(db, [w.id]).get(w.id))
+    return _out(w, _permit_summaries(db, [w.id]).get(w.id))
 
 
 @router.delete("/watches/{watch_id}", status_code=204)

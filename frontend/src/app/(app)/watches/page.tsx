@@ -41,7 +41,7 @@ export default function WatchesPage() {
                 {Object.entries(PERIOD_AR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></div>
             <div className="space-y-1.5"><Label htmlFor="w-vis">عدد الزوار</Label><Input id="w-vis" type="number" min={1} max={10} value={f.visitors} onChange={(e) => setF({ ...f, visitors: Math.min(10, Math.max(1, Number(e.target.value) || 1)) })} /></div>
             <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-[hsl(var(--primary))]" checked={f.auto_book} onChange={(e) => setF({ ...f, auto_book: e.target.checked })} /> احجز تلقائيًا عند توفر موعد</label>
-            <p className="text-xs text-muted-foreground sm:col-span-3">يبدأ الفحص فور إنشاء المراقبة. فعّل الحجز التلقائي لحجز أول موعد مطابق مرة واحدة ثم إيقاف المراقبة؛ وإلا ستستمر المراقبة دون حجز تلقائي.</p>
+            <p className="text-xs text-muted-foreground sm:col-span-3">يبدأ الفحص فور إنشاء المراقبة. عند تفعيل الحجز التلقائي، يُحجز كل موعد متاح يطابق الفترة المختارة مرة واحدة، وتستمر المراقبة لاكتشاف مواعيد أخرى. يتضمن كل تصريح عدد الزوار المحدد.</p>
             <div className="sm:col-span-3"><Button disabled={create.isPending || !accountId}>بدء المراقبة</Button></div>
           </form>
           <div className="mt-2"><ErrorText error={create.error} /></div>
@@ -55,7 +55,10 @@ export default function WatchesPage() {
               <div className="flex items-start justify-between gap-2">
                 <div><p className="font-semibold">{label(w.account_id)}</p>
                   <p className="text-sm text-muted-foreground">{w.date_from} ← {w.date_to} · {PERIOD_AR[w.period]} · {w.visitors} زائر</p></div>
-                <Badge tone={w.permit_id ? "good" : w.is_active ? "good" : "neutral"}>{w.permit_id ? "تم الحجز ✓" : w.is_active ? "قيد المراقبة" : "متوقفة"}</Badge>
+                <Badge tone={w.is_active || w.permit_count ? "good" : "neutral"}>
+                  {w.is_active ? (w.permit_count ? `حجز ${w.permit_count} · متابعة` : "قيد المراقبة")
+                    : w.permit_count ? `حجز ${w.permit_count} تصريح` : "متوقفة"}
+                </Badge>
               </div>
               {w.auto_book && <Badge tone="warn">حجز تلقائي</Badge>}
               {w.last_error && (
@@ -66,29 +69,33 @@ export default function WatchesPage() {
                     : w.last_error}
                 </p>
               )}
-              {w.permit_id && <p className="text-sm text-primary">تم حجز موعد وتوقفت المراقبة. تجد التصريح ورمز QR في صفحة «التصاريح».</p>}
-              {w.is_active && !w.last_checked_at && <p className="text-xs text-muted-foreground">بانتظار أول فحص… إن طال الانتظار اضغط «فحص الآن» أو تأكد من تشغيل Celery worker وbeat.</p>}
-              {w.last_checked_at && <p className="text-xs text-muted-foreground">آخر فحص: {new Date(w.last_checked_at).toLocaleTimeString("ar-EG")}</p>}
-              {result?.id === w.id && result.booked && !w.permit_id && (
-                <p role="status" className="flex items-center gap-2 text-sm text-primary">
-                  تم الحجز بنجاح.
-                  <Link className="font-semibold underline underline-offset-4" href="/permits">عرض التصريح</Link>
+              {w.permit_count > 0 && (
+                <p className="text-sm text-primary">
+                  تم حجز {w.permit_count} تصريح{w.is_active ? " والمراقبة مستمرة للمواعيد المطابقة الأخرى." : " والمراقبة متوقفة."}
+                  {" "}تجد التصاريح ورموز QR في صفحة «التصاريح».
                 </p>
               )}
-              {result?.id === w.id && !result.booked && !w.permit_id && !w.last_error && (
+              {w.is_active && !w.last_checked_at && <p className="text-xs text-muted-foreground">بانتظار أول فحص… إن طال الانتظار اضغط «فحص الآن» أو تأكد من تشغيل Celery worker وbeat.</p>}
+              {w.last_checked_at && <p className="text-xs text-muted-foreground">آخر فحص: {new Date(w.last_checked_at).toLocaleTimeString("ar-EG")}</p>}
+              {result?.id === w.id && result.booked && (
+                <p role="status" className="flex items-center gap-2 text-sm text-primary">
+                  تم الحجز بنجاح.
+                  <Link className="font-semibold underline underline-offset-4" href="/permits">عرض التصاريح</Link>
+                </p>
+              )}
+              {result?.id === w.id && !result.booked && !w.last_error && (
                 <p role="status" className="text-sm text-muted-foreground">
                   اكتمل الفحص وتستمر المراقبة.
-                  {w.auto_book ? " سيُحجز أول موعد مطابق عند توفره." : " الحجز التلقائي غير مفعّل لهذه المراقبة."}
+                  {w.auto_book ? " سيُحجز كل موعد مطابق جديد عند توفره." : " الحجز التلقائي غير مفعّل لهذه المراقبة."}
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
-                {w.permit_id ? (
-                  <Button asChild size="sm"><Link href="/permits">عرض التصريح</Link></Button>
-                ) : (
+                {w.permit_id && <Button asChild size="sm"><Link href="/permits">عرض التصاريح</Link></Button>}
+                {w.is_active && (
                   <Button size="sm" disabled={!w.is_active || (check.isPending && check.variables === w.id)}
                     onClick={() => {
                       setResult(null);
-                      check.mutate(w.id, { onSuccess: (d) => setResult({ id: w.id, booked: d.permit_id !== null }) });
+                      check.mutate(w.id, { onSuccess: (d) => setResult({ id: w.id, booked: d.permit_count > w.permit_count }) });
                     }}>
                     {check.isPending && check.variables === w.id ? "جارٍ الفحص…" : "فحص الآن"}
                   </Button>

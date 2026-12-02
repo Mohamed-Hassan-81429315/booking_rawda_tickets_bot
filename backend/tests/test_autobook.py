@@ -30,16 +30,31 @@ def _watch(client, auth, acc, auto_book=True, **kw):
 def test_autobook_happens_right_after_creating_the_watch(client, auth, active_account, open_slots):
     w = _watch(client, auth, active_account)
     permits = client.get(f"{P}/permits", headers=auth).json()
-    assert len(permits) == 1 and permits[0]["has_qr"] and permits[0]["status"] == "confirmed"
+    assert len(permits) == 2 and all(p["has_qr"] and p["status"] == "confirmed" for p in permits)
+    assert {p["slot_period"] for p in permits} == {"morning", "evening"}
     listed = client.get(f"{P}/watches", headers=auth).json()[0]
-    assert listed["id"] == w["id"] and listed["permit_id"] == permits[0]["id"] and listed["is_active"] is False
+    assert listed["id"] == w["id"] and listed["permit_count"] == 2 and listed["is_active"] is True
+    assert listed["permit_id"] in {p["id"] for p in permits}
+
+
+def test_autobook_respects_preferred_period_and_does_not_repeat_a_slot(client, auth, active_account, open_slots):
+    w = _watch(client, auth, active_account, period="evening")
+    permits = client.get(f"{P}/permits", headers=auth).json()
+    assert len(permits) == 1 and permits[0]["slot_period"] == "evening"
+
+    checked = client.post(f"{P}/watches/{w['id']}/check", headers=auth)
+
+    assert checked.status_code == 200 and checked.json()["is_active"] is True
+    assert checked.json()["permit_count"] == 1
+    assert len(client.get(f"{P}/permits", headers=auth).json()) == 1
 
 
 def test_enabling_autobook_later_books_immediately(client, auth, active_account, open_slots):
     w = _watch(client, auth, active_account, auto_book=False)
     assert client.get(f"{P}/permits", headers=auth).json() == []
     client.patch(f"{P}/watches/{w['id']}", json={"auto_book": True}, headers=auth)
-    assert len(client.get(f"{P}/permits", headers=auth).json()) == 1
+    assert len(client.get(f"{P}/permits", headers=auth).json()) == 2
+    assert client.get(f"{P}/watches", headers=auth).json()[0]["is_active"] is True
 
 
 def test_check_now_endpoint_books_and_is_idempotent(client, auth, active_account, open_slots):
@@ -52,17 +67,22 @@ def test_check_now_endpoint_books_and_is_idempotent(client, auth, active_account
     assert len(client.get(f"{P}/permits", headers=auth).json()) == 0
 
 
-def test_existing_permit_stops_reactivated_watch(client, auth, active_account, open_slots):
-    w = _watch(client, auth, active_account)
+def test_watch_with_existing_permit_books_other_matching_slots(client, auth, active_account, open_slots):
+    from app.services.booking_service import book_slot
+
+    w = _watch(client, auth, active_account, auto_book=False)
     with db_session() as db:
-        db.get(Watch, w["id"]).is_active = True
+        watch = db.get(Watch, w["id"])
+        account = db.get(NusukAccount, active_account["id"])
+        book_slot(db, account, open_slots[0], 2, watch)
+        watch.auto_book = True
         db.commit()
 
     r = client.post(f"{P}/watches/{w['id']}/check", headers=auth)
 
-    assert r.status_code == 200 and r.json()["is_active"] is False
-    assert r.json()["permit_id"] is not None
-    assert len(client.get(f"{P}/permits", headers=auth).json()) == 1
+    permits = client.get(f"{P}/permits", headers=auth).json()
+    assert r.status_code == 200 and r.json()["is_active"] is True and r.json()["permit_count"] == 2
+    assert {p["slot_period"] for p in permits} == {"morning", "evening"}
 
 
 def test_provider_check_error_notifies_once_and_keeps_watch_active(client, auth, active_account, monkeypatch):
@@ -131,12 +151,23 @@ def test_check_now_requires_ownership(client, auth, active_account, open_slots):
 
 
 def test_autobook_with_the_unpatched_mock_provider(client, auth, active_account):
-    """Realistic run: a 2-week window always contains open mock slots, so the first check must book one."""
-    body = {"account_id": active_account["id"], "date_from": str(date.today() + timedelta(days=1)),
-            "date_to": str(date.today() + timedelta(days=14)), "visitors": 1, "auto_book": True}
-    assert client.post(f"{P}/watches", json=body, headers=auth).status_code == 201
+    """The provider's available matching date/period slots are all booked once."""
+    date_from = date.today() + timedelta(days=1)
+    date_to = date_from + timedelta(days=1)
+    available = client.get(
+        f"{P}/slots",
+        params={"account_id": active_account["id"], "date_from": date_from, "date_to": date_to},
+        headers=auth,
+    ).json()
+    assert len(available) > 3
+    body = {"account_id": active_account["id"], "date_from": str(date_from),
+            "date_to": str(date_to), "visitors": 1, "auto_book": True}
+    watch = client.post(f"{P}/watches", json=body, headers=auth).json()
     permits = client.get(f"{P}/permits", headers=auth).json()
-    assert len(permits) == 1 and permits[0]["has_qr"]
+    slots = {(p["slot_date"], p["slot_period"]) for p in permits}
+    assert len(permits) == len(available) and len(slots) == len(permits) and all(p["has_qr"] for p in permits)
+    listed = client.get(f"{P}/watches", headers=auth).json()[0]
+    assert listed["id"] == watch["id"] and listed["is_active"] is True and listed["permit_count"] == len(permits)
 
 
 def test_session_lost_during_booking_pauses_watch_once(client, auth, active_account, open_slots, monkeypatch):
@@ -167,7 +198,9 @@ def test_relogin_resumes_watch_paused_by_expired_session(client, auth, active_ac
     code = re.search(r"\b(\d{6})\b", sent_mail[-1]["body"]).group(1)
     r = client.post(f"{P}/accounts/{active_account['id']}/login/verify", json={"otp": code}, headers=auth)
     assert r.status_code == 200
-    assert len(client.get(f"{P}/permits", headers=auth).json()) == 1  # resumed and booked, nothing to re-enable by hand
+    permits = client.get(f"{P}/permits", headers=auth).json()
+    resumed = client.get(f"{P}/watches", headers=auth).json()[0]
+    assert len(permits) == 2 and resumed["is_active"] is True  # resumed and booked without manual re-enabling
 
 
 def test_repeated_provider_error_notifies_once(client, auth, active_account, open_slots, monkeypatch):
