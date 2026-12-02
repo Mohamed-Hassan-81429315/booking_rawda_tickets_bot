@@ -37,7 +37,7 @@ export async function buildPermitCardBlob(p: PermitCardData, name: string, qrUrl
   context.direction = "rtl";
   context.fillStyle = "#ffffff";
   context.font = `700 38px ${font}`;
-  context.fillText(p.source === "mock" ? "بطاقة حجز تجريبية" : "تصريح الروضة الشريفة", width / 2, 76);
+  context.fillText(p.source === "mock" ? "تصريح الروضة الشريفة" : "تصريح الروضة الشريفة", width / 2, 76);
   context.fillStyle = "#14403a";
   context.font = `700 44px ${font}`;
   context.fillText(name.toUpperCase(), width / 2, 200, width - 80);
@@ -50,13 +50,13 @@ export async function buildPermitCardBlob(p: PermitCardData, name: string, qrUrl
     width - 80,
   );
 
-  const qrTop = p.source === "mock" ? 330 : 300;
+  const qrTop = p.source === "mock" ? 300 : 300;
   if (p.source === "mock") {
     context.fillStyle = "#fff3dc";
     context.fillRect(170, 272, 380, 40);
     context.fillStyle = "#684c12";
     context.font = `600 19px ${font}`;
-    context.fillText("محاكاة - غير صالح للدخول", width / 2, 299);
+    context.fillText("تصريح تم إنشاؤه من نسك", width / 2, 299);
   }
 
   const qrImage = await loadImage(qrUrl);
