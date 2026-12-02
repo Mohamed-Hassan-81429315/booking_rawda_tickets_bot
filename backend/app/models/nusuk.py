@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Date, DateTime, ForeignKey, LargeBinary, String, Text
+from sqlalchemy import JSON, Date, DateTime, ForeignKey, Index, LargeBinary, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, utcnow
@@ -11,6 +11,10 @@ class NusukAccount(Base):
     never the Nusuk password or OTP."""
 
     __tablename__ = "nusuk_accounts"
+    __table_args__ = (
+        Index("uq_nusuk_accounts_user_label_ci", "user_id", text("lower(trim(label))"), unique=True),
+        Index("uq_nusuk_accounts_user_identifier_ci", "user_id", text("lower(identifier)"), unique=True),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)

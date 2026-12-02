@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Literal, Self
 
-from pydantic import BaseModel, EmailStr, Field, model_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 Period = Literal["any", "morning", "afternoon", "evening"]
 
@@ -9,6 +9,11 @@ Period = Literal["any", "morning", "afternoon", "evening"]
 class AccountCreate(BaseModel):
     label: str = Field(min_length=1, max_length=100)
     identifier: EmailStr = Field(max_length=255)
+
+    @field_validator("label", mode="before")
+    @classmethod
+    def trim_label(cls, value: str) -> str:
+        return value.strip() if isinstance(value, str) else value
 
 
 class AccountOut(BaseModel):

@@ -70,6 +70,37 @@ def test_account_identifier_must_be_an_email_address(client, auth):
     assert response.status_code == 422
 
 
+def test_account_name_and_email_must_be_unique_per_user(client, auth):
+    def create(label, identifier):
+        return client.post(
+            f"{P}/accounts",
+            json={"label": label, "identifier": identifier},
+            headers=auth,
+        )
+
+    assert create("Primary", "first@example.com").status_code == 201
+    duplicate_email = create("Secondary", "FIRST@example.com")
+    assert duplicate_email.status_code == 409
+    assert "بريدًا إلكترونيًا مختلفًا" in duplicate_email.json()["detail"]
+
+    duplicate_name = create(" primary ", "second@example.com")
+    assert duplicate_name.status_code == 409
+    assert "اسمًا مختلفًا" in duplicate_name.json()["detail"]
+
+    other_user = client.post(
+        f"{P}/auth/register",
+        json={"email": "other@x.com", "password": "password123"},
+    ).json()
+    other_auth = {"Authorization": f"Bearer {other_user['access_token']}"}
+    same_fields_for_other_user = client.post(
+        f"{P}/accounts",
+        json={"label": "Primary", "identifier": "first@example.com"},
+        headers=other_auth,
+    )
+    assert same_fields_for_other_user.status_code == 201
+    assert create("   ", "blank@example.com").status_code == 422
+
+
 def test_wrong_otp_rejected_and_code_is_single_use(client, auth, sent_mail):
     from tests.conftest import otp_from
 

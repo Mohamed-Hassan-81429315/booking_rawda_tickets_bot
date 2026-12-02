@@ -1,5 +1,6 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, Response
-from sqlalchemy import select
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
+from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import current_user
@@ -19,10 +20,46 @@ def list_accounts(user: User = Depends(current_user), db: Session = Depends(get_
 
 @router.post("", response_model=AccountOut, status_code=201)
 def create_account(body: AccountCreate, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    acc = NusukAccount(user_id=user.id, label=body.label, identifier=body.identifier)
+    label = body.label.strip()
+    identifier = str(body.identifier).strip().lower()
+    matching_accounts = db.execute(
+        select(NusukAccount.label, NusukAccount.identifier).where(
+            NusukAccount.user_id == user.id,
+            or_(
+                func.lower(func.trim(NusukAccount.label)) == label.lower(),
+                func.lower(NusukAccount.identifier) == identifier,
+            ),
+        )
+    ).all()
+    duplicate_label = any(existing_label.strip().lower() == label.lower() for existing_label, _ in matching_accounts)
+    duplicate_identifier = any(existing_identifier.lower() == identifier for _, existing_identifier in matching_accounts)
+    if duplicate_label or duplicate_identifier:
+        raise _duplicate_account_error(duplicate_label, duplicate_identifier)
+
+    acc = NusukAccount(user_id=user.id, label=label, identifier=identifier)
     db.add(acc)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        constraint = getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+        error_text = str(exc.orig)
+        if constraint == "uq_nusuk_accounts_user_label_ci" or "uq_nusuk_accounts_user_label_ci" in error_text:
+            raise _duplicate_account_error(True, False) from exc
+        if constraint == "uq_nusuk_accounts_user_identifier_ci" or "uq_nusuk_accounts_user_identifier_ci" in error_text:
+            raise _duplicate_account_error(False, True) from exc
+        raise
     return acc
+
+
+def _duplicate_account_error(duplicate_label: bool, duplicate_identifier: bool) -> HTTPException:
+    if duplicate_label and duplicate_identifier:
+        detail = "اسم الحساب والبريد الإلكتروني مستخدمان بالفعل. جرّب اسمًا أو بريدًا إلكترونيًا مختلفًا."
+    elif duplicate_label:
+        detail = "اسم الحساب مستخدم بالفعل. جرّب اسمًا مختلفًا."
+    else:
+        detail = "البريد الإلكتروني مستخدم بالفعل. جرّب بريدًا إلكترونيًا مختلفًا."
+    return HTTPException(status_code=409, detail=detail)
 
 
 @router.delete("/{account_id}", status_code=204)
