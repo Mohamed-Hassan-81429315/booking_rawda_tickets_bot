@@ -8,6 +8,14 @@ def test_meta_reports_demo_mode_for_mock_provider(client):
     assert r.status_code == 200 and r.json() == {"provider": "mock", "demo": True}
 
 
+def test_meta_reports_selected_official_provider_without_claiming_api_connectivity(client, monkeypatch):
+    from app.main import settings
+
+    monkeypatch.setattr(settings, "provider", "official")
+    r = client.get(f"{P}/meta")
+    assert r.status_code == 200 and r.json() == {"provider": "official", "demo": False}
+
+
 def test_permits_are_marked_with_their_source_and_mock_references(client, auth, active_account):
     d = date.today() + timedelta(days=1)
     slots = client.get(

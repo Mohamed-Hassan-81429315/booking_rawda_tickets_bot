@@ -34,6 +34,13 @@ async def service_error_handler(_: Request, exc: ServiceError) -> JSONResponse:
 api = APIRouter(prefix="/api/v1")
 for r in (auth.router, accounts.router, watches.router, permits.router):
     api.include_router(r)
+
+
+@api.get("/meta", tags=["health"])
+def runtime_meta() -> dict[str, str | bool]:
+    return {"provider": settings.provider, "demo": settings.provider == "mock"}
+
+
 app.include_router(api)
 
 

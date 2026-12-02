@@ -1,13 +1,13 @@
 # Nusuk Rawdah Booking Platform
 
-`frontend/` Next.js 14 (App Router, TS, Tailwind, shadcn/ui, TanStack Query, Zustand), Arabic RTL, deploy on Vercel.
+`frontend/` Next.js (App Router, TS, Tailwind, shadcn/ui, TanStack Query, Zustand), Arabic RTL, deploy on Vercel.
 `backend/` FastAPI, SQLAlchemy, PostgreSQL, Redis, Celery (worker + beat), Pillow/OpenCV/PyMuPDF.
 
 ## Security model
 - No OTP/CAPTCHA/access-control bypass. The account owner receives the OTP and types it in the UI. Only an encrypted session token is stored (Fernet); the Nusuk password and OTP are never stored.
 - All data is scoped per user. JWT auth, bcrypt passwords, CORS allow-list, docs disabled in production.
 - `PROVIDER=mock` is refused when `ENV=production`.
-- Real Nusuk access requires an authorized integration: implement/map `backend/app/services/providers/official.py` (the only file that changes) and set `PROVIDER=official`, `NUSUK_API_BASE_URL`, `NUSUK_API_KEY`.
+- Real Nusuk access is not enabled by selecting `PROVIDER=official` alone. The adapter paths and payloads in `backend/app/services/providers/official.py` are placeholders and must be mapped and verified against an authorized API specification and credentials before use. `GET /api/v1/meta` reports the selected provider and whether the app is in mock/demo mode; it does not verify authorization or API connectivity.
 
 ## Local development
 ```bash
@@ -34,7 +34,7 @@ OTP: the code is emailed through SMTP (MAIL_* in backend/.env). With no SMTP con
 
 ## Tests
 ```bash
-cd backend && pytest -q          # 9 tests (SQLite in-memory-file, no services needed)
+cd backend && pytest -q          # SQLite tests; no external services needed
 cd frontend && npm run typecheck && npm run build
 ```
 
@@ -57,5 +57,6 @@ cd frontend && npm run typecheck && npm run build
 | POST | /permits/book | manual booking |
 | GET | /permits · /permits/{id}/qr | permits, QR PNG |
 | GET | /notifications · POST /notifications/read-all | in-app alerts |
+| GET | /meta | selected provider and mock/demo mode (not an API connectivity check) |
 =======
 # booking_rawda_tickets_bot
