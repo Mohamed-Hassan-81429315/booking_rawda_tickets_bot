@@ -79,9 +79,19 @@ export function useDeleteWatch() {
 }
 export function useBook() {
   const qc = useQueryClient();
+  const refresh = inv(qc, "permits", "notifications", "accounts", "slots", "watches");
   return useMutation({
     mutationFn: (b: { account_id: number; slot_id: string; date: string; period: string; visitors: number }) => api<Permit>("/permits/book", "POST", b),
-    onSuccess: inv(qc, "permits", "notifications", "accounts", "slots", "watches"),
+    onSuccess: (permit) => {
+      qc.setQueriesData<Slot[]>({ queryKey: ["slots"] }, (slots) =>
+        slots?.map((slot) => (
+          slot.date === permit.slot_date && slot.period === permit.slot_period
+            ? { ...slot, capacity_left: Math.max(0, slot.capacity_left - permit.visitors) }
+            : slot
+        )),
+      );
+      return refresh();
+    },
   });
 }
 export function useReadMany() {

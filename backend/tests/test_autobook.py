@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from app.models import Notification, NusukAccount, Watch
+from app.models import Notification, NusukAccount, SlotInventory, Watch
 from app.db.session import db_session
 from app.services.errors import ProviderError, SessionExpired, SlotUnavailable
 from app.services.otp_store import MemoryOtpStore
@@ -77,6 +77,22 @@ def test_autobook_happens_right_after_creating_the_watch(client, auth, active_ac
     listed = client.get(f"{P}/watches", headers=auth).json()[0]
     assert listed["id"] == w["id"] and listed["permit_count"] == 2 and listed["is_active"] is True
     assert listed["permit_id"] in {p["id"] for p in permits}
+
+
+def test_auto_booking_decrements_shared_timeline_inventory(client, auth, active_account, open_slots):
+    _watch(client, auth, active_account)
+
+    slots = client.get(
+        f"{P}/slots",
+        params={"account_id": active_account["id"], "date_from": D, "date_to": D},
+        headers=auth,
+    ).json()
+
+    assert [slot["capacity_left"] for slot in slots] == [2, 2]
+    with db_session() as db:
+        inventory = db.query(SlotInventory).filter_by(slot_date=D).order_by(SlotInventory.slot_period).all()
+        assert len(inventory) == 2
+        assert all(slot.capacity_left == 2 for slot in inventory)
 
 
 def test_autobook_waits_30_seconds_between_global_booking_attempts(

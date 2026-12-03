@@ -203,7 +203,9 @@ def test_slots_and_manual_booking_yield_qr(client, auth, active_account, monkeyp
     assert qr.status_code == 200 and qr.content.startswith(b"\x89PNG")
 
 
-def test_remaining_slot_capacity_is_persisted_after_booking(client, auth, active_account, monkeypatch):
+def test_remaining_slot_capacity_is_persisted_and_shared_after_booking(
+    client, auth, active_account, monkeypatch, sent_mail
+):
     from app.services.providers import get_provider
     from app.services.providers.base import Slot
 
@@ -231,6 +233,32 @@ def test_remaining_slot_capacity_is_persisted_after_booking(client, auth, active
 
     latest = client.get(f"{P}/slots", params=params, headers=headers).json()
     assert latest[0]["capacity_left"] == 8
+
+    other_user = client.post(
+        f"{P}/auth/register",
+        json={"email": "other-user@x.com", "password": "password123"},
+    ).json()
+    other_auth = {"Authorization": f"Bearer {other_user['access_token']}"}
+    other_account = client.post(
+        f"{P}/accounts",
+        json={"label": "Other", "identifier": "other-account@x.com"},
+        headers=other_auth,
+    ).json()
+    assert client.post(
+        f"{P}/accounts/{other_account['id']}/login/start",
+        headers=other_auth,
+    ).status_code == 202
+    from tests.conftest import otp_from
+
+    assert client.post(
+        f"{P}/accounts/{other_account['id']}/login/verify",
+        json={"otp": otp_from(sent_mail[-1])},
+        headers=other_auth,
+    ).status_code == 200
+    other_params = {**params, "account_id": other_account["id"]}
+    other_user_slots = client.get(f"{P}/slots", params=other_params, headers=other_auth).json()
+    assert other_user_slots[0]["capacity_left"] == 8
+
     with db_session() as db:
         inventory = db.query(SlotInventory).filter_by(slot_date=d, slot_period="morning").one()
         assert inventory.capacity_left == 8
