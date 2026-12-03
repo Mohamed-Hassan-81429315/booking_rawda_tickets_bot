@@ -1,6 +1,7 @@
 "use client";
 import { LogOut } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useLocale } from "@/lib/locale";
 
 function initials(name: string) {
   const w = name.trim().split(/\s+/).filter(Boolean);
@@ -9,6 +10,7 @@ function initials(name: string) {
 }
 
 export function SidebarUser({ name, email, onLogout }: { name: string; email?: string; onLogout: () => void }) {
+  const { t } = useLocale();
   return (
     <div className="border-t border-border pt-3">
       <div className="flex items-center gap-3 rounded-lg px-2 py-2">
@@ -22,7 +24,7 @@ export function SidebarUser({ name, email, onLogout }: { name: string; email?: s
       </div>
       <div className="mt-1 flex items-center justify-between">
         <button onClick={onLogout} className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted">
-          <LogOut className="h-4 w-4" /> تسجيل الخروج
+          <LogOut className="h-4 w-4" /> {t("تسجيل الخروج")}
         </button>
         <ThemeToggle />
       </div>

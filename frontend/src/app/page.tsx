@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Hero } from "@/components/landing/hero";
 import { Contact, Faq, Features, HowItWorks, PermitPreview, Security, Showcase, SiteFooter } from "@/components/landing/sections";
 import { SiteHeader } from "@/components/landing/site-header";
+import { SkipLink } from "@/components/skip-link";
 import { IMAGES, SITE } from "@/lib/site";
 
 const TITLE = "حجز الروضة الشريفة تلقائيًا | مراقبة المواعيد وتصاريح QR";
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <>
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2">تخطي إلى المحتوى</a>
+      <SkipLink />
       <SiteHeader />
       <main id="main">
         <Hero />
