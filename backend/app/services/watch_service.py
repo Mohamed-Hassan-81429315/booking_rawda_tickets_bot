@@ -1,15 +1,19 @@
 import logging
 from threading import Event, Thread
+from urllib.parse import urlencode
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.db.base import utcnow
 from app.db.session import db_session
-from app.models import NusukAccount, Permit, Watch
+from app.models import NusukAccount, Permit, User, Watch
 from app.services.account_service import mark_expired, session_token
 from app.services.booking_service import apply_Nusk_reservations, book_slot
 from app.services.errors import ProviderError, ServiceError, SessionExpired, SlotUnavailable
+from app.services import mailer
+from app.services.email_templates import slot_availability_email
 from app.services.notification_service import notify
 from app.services.otp_store import OtpStore, get_store
 from app.services.providers import get_provider
@@ -36,6 +40,75 @@ def matches(watch: Watch, slot: Slot) -> bool:
         and (watch.period == "any" or watch.period == slot.period)
         and slot.capacity_left >= watch.visitors
     )
+
+
+def _send_slot_alert_emails(
+    db: Session,
+    watch: Watch,
+    account: NusukAccount,
+    fresh: list[Slot],
+) -> None:
+    user = db.get(User, watch.user_id)
+    if user is None:
+        raise RuntimeError(f"Watch {watch.id} has no associated user")
+
+    if not mailer.smtp_configured():
+        log.error(
+            "Slot alert email not sent for watch %s: SMTP is not configured",
+            watch.id,
+        )
+        notify(
+            db,
+            user.id,
+            "error",
+            "عُثر على مواعيد مطابقة، لكن تعذّر إرسالها بالبريد لأن خدمة البريد غير مُعدّة.",
+        )
+        db.commit()
+        return
+
+    settings = get_settings()
+    query = urlencode(
+        {
+            "account_id": account.id,
+            "date_from": watch.date_from.isoformat(),
+            "date_to": watch.date_to.isoformat(),
+            "visitors": watch.visitors,
+        }
+    )
+    action_url = f"{settings.frontend_url.rstrip('/')}/dashboard?{query}#available-slots"
+    if settings.is_production and not settings.frontend_url.startswith("https://"):
+        action_url = None
+
+    failed_batches = 0
+    for offset in range(0, len(fresh), 10):
+        batch = fresh[offset : offset + 10]
+        subject, body, html = slot_availability_email(
+            name=user.full_name or user.email.split("@")[0],
+            slots=[
+                (slot.date.isoformat(), slot.period, slot.capacity_left)
+                for slot in batch
+            ],
+            action_url=action_url,
+        )
+        try:
+            mailer.send_email(user.email, subject, body, html)
+        except ProviderError as exc:
+            failed_batches += 1
+            log.error(
+                "Slot alert email failed for watch %s batch starting at %s: %s",
+                watch.id,
+                offset + 1,
+                exc.detail,
+            )
+
+    if failed_batches:
+        notify(
+            db,
+            user.id,
+            "error",
+            f"عُثر على مواعيد مطابقة، لكن تعذّر إرسال {failed_batches} من رسائل البريد.",
+        )
+        db.commit()
 
 
 def _session_lost(db: Session, watch: Watch, acc: NusukAccount) -> None:
@@ -90,10 +163,22 @@ def check_watch(db: Session, watch_id: int) -> None:
             if len(fresh) == 1
             else f"{len(fresh)} مواعيد متاحة"
         )
-        slots = [{"date": s.date.isoformat(), "period": s.period, "capacity_left": s.capacity_left} for s in fresh[:20]]
-        notify(db, watch.user_id, "slot_available", message, {"slots": slots, "total": len(fresh)})
+        notification_slots = [
+            {"date": s.date.isoformat(), "period": s.period, "capacity_left": s.capacity_left}
+            for s in fresh
+        ]
+        notify(
+            db,
+            watch.user_id,
+            "slot_available",
+            message,
+            {"slots": notification_slots, "total": len(fresh)},
+        )
     watch.notified_slot_ids = [s.id for s in found]  # reset when a slot closes, so it can re-notify
     db.commit()
+
+    if fresh and watch.email_on_slot_found:
+        _send_slot_alert_emails(db, watch, acc, fresh)
 
     if watch.auto_book and found:
         booked_any = False

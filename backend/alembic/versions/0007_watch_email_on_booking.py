@@ -21,6 +21,5 @@ def upgrade() -> None:
         ),
     )
 
-
 def downgrade() -> None:
     op.drop_column("watches", "email_on_booking")

@@ -253,3 +253,76 @@ def booking_confirmation_email(
 </body>
 </html>"""
     return subject, text, html
+
+
+def slot_availability_email(
+    *,
+    name: str,
+    slots: list[tuple[str, str, int]],
+    action_url: str | None,
+) -> tuple[str, str, str]:
+    period_names = {
+        "morning": "صباحًا",
+        "afternoon": "ظهرًا",
+        "evening": "مساءً",
+    }
+    count = len(slots)
+    noun = "موعد متاح" if count == 1 else "مواعيد متاحة"
+    subject = f"[{BRAND_AR}] {count} {noun}"
+    greeting = f"مرحبًا {name.strip() or 'عميلنا الكريم'}،"
+    rows = [
+        f"""
+        <tr class="timeline-row">
+          <td style="padding:12px 14px;border-bottom:1px solid #e1e9e4;font-size:14px;color:#20312b;">
+            <b dir="ltr">{escape(slot_date)}</b>
+            <span style="color:#65736c;"> · {escape(period_names.get(period, period))} · المتبقي {capacity_left}</span>
+          </td>
+        </tr>"""
+        for slot_date, period, capacity_left in slots
+    ]
+    slot_lines = [
+        f"- {slot_date} · {period_names.get(period, period)} · المتبقي {capacity_left}"
+        for slot_date, period, capacity_left in slots
+    ]
+    action_button = ""
+    action_text = ""
+    if action_url:
+        action_text = f"\nمشاهدة جميع المواعيد:\n{action_url}\n"
+        action_button = f"""
+        <tr><td align="center" style="padding:22px 24px;">
+          <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+            <td bgcolor="{_GREEN}" style="border-radius:8px;">
+              <a href="{escape(action_url, quote=True)}" style="display:inline-block;padding:13px 26px;border:1px solid {_GREEN};border-radius:8px;color:#ffffff;font-family:{_FONT};font-size:15px;font-weight:bold;text-decoration:none;">مشاهدة جميع المواعيد</a>
+            </td>
+          </tr></table>
+        </td></tr>"""
+    text = (
+        f"{greeting}\n\n"
+        f"عُثر على {count} {noun} تطابق مراقبتك:\n\n"
+        f"{chr(10).join(slot_lines)}\n"
+        f"{action_text}\n"
+        f"فريق {BRAND_EN}\n"
+    )
+    html = f"""<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>{escape(subject)}</title></head>
+<body style="margin:0;padding:0;background:#f3f6f4;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f3f6f4" style="width:100%;background:#f3f6f4;">
+    <tr><td align="center" style="padding:28px 12px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="width:100%;max-width:600px;background:#ffffff;border:1px solid #e2e9e5;border-radius:12px;font-family:{_FONT};color:#20312b;direction:rtl;text-align:right;">
+        <tr><td style="padding:22px 28px;background:{_GREEN};border-radius:11px 11px 0 0;">
+          <div style="font-size:19px;font-weight:bold;line-height:1.5;color:#ffffff;">{escape(BRAND_AR)}</div>
+        </td></tr>
+        <tr><td align="center" style="padding:24px 24px 8px;font-size:23px;font-weight:bold;line-height:1.5;color:{_GREEN};">{count} {escape(noun)}</td></tr>
+        <tr><td align="center" style="padding:0 24px 18px;font-size:14px;line-height:1.8;color:#52615a;">{escape(greeting)} عُثر على المواعيد التالية المطابقة لمراقبتك:</td></tr>
+        <tr><td style="padding:0 24px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border:1px solid #e1e9e4;border-radius:10px;">{''.join(rows)}</table>
+        </td></tr>
+        {action_button}
+        <tr><td align="center" bgcolor="#f0f3f1" style="padding:14px 20px;background:#f0f3f1;border-radius:0 0 11px 11px;font-size:11px;line-height:1.8;color:#65736c;">فريق {escape(BRAND_EN)}</td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>"""
+    return subject, text, html

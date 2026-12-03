@@ -94,6 +94,61 @@ def test_autobook_permit_email_can_be_enabled(client, auth, active_account, open
     assert all(email["to"] == "a@x.com" for email in booking_emails)
 
 
+@pytest.mark.parametrize(("slot_count", "email_count"), [(1, 1), (10, 1), (11, 2)])
+def test_slot_alert_emails_work_without_autobook_and_are_batched(
+    client,
+    auth,
+    active_account,
+    monkeypatch,
+    sent_mail,
+    slot_count,
+    email_count,
+):
+    slots = [
+        Slot(
+            id=f"{D + timedelta(days=index)}:morning",
+            date=D + timedelta(days=index),
+            period="morning",
+            capacity_left=3,
+        )
+        for index in range(slot_count)
+    ]
+    monkeypatch.setattr(
+        get_provider().__class__,
+        "list_slots",
+        lambda self, token, date_from, date_to: slots,
+    )
+    mail_count = len(sent_mail)
+
+    response = client.post(
+        f"{P}/watches",
+        json={
+            "account_id": active_account["id"],
+            "date_from": str(D),
+            "date_to": str(D + timedelta(days=slot_count - 1)),
+            "visitors": 2,
+            "auto_book": False,
+            "email_on_slot_found": True,
+        },
+        headers=auth,
+    )
+
+    assert response.status_code == 201
+    assert response.json()["email_on_slot_found"] is True
+    assert response.json()["auto_book"] is False
+    assert client.get(f"{P}/permits", headers=auth).json() == []
+    alert_emails = sent_mail[mail_count:]
+    assert len(alert_emails) == email_count
+    for batch_index, email in enumerate(alert_emails):
+        expected_count = min(10, slot_count - batch_index * 10)
+        assert email["html"].count('class="timeline-row"') == expected_count
+        assert "مشاهدة جميع المواعيد" in email["html"]
+        assert "#available-slots" in email["html"]
+
+    assert client.post(f"{P}/watches/{response.json()['id']}/check", headers=auth).status_code == 200
+    assert len(sent_mail) == mail_count + email_count
+
+
 def test_autobook_respects_preferred_period_and_does_not_repeat_a_slot(client, auth, active_account, open_slots):
     w = _watch(client, auth, active_account, period="evening")
     permits = client.get(f"{P}/permits", headers=auth).json()

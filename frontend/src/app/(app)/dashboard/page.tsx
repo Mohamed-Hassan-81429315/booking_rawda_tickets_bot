@@ -21,6 +21,18 @@ export default function DashboardPage() {
   const [visitors, setVisitors] = useState(1);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const queryAccountId = Number(params.get("account_id"));
+    const queryFrom = params.get("date_from");
+    const queryTo = params.get("date_to");
+    const queryVisitors = Number(params.get("visitors"));
+    if (Number.isInteger(queryAccountId) && queryAccountId > 0) setAccountId(queryAccountId);
+    if (queryFrom && /^\d{4}-\d{2}-\d{2}$/.test(queryFrom)) setFrom(queryFrom);
+    if (queryTo && /^\d{4}-\d{2}-\d{2}$/.test(queryTo)) setTo(queryTo);
+    if (Number.isInteger(queryVisitors) && queryVisitors >= 1 && queryVisitors <= 10) setVisitors(queryVisitors);
+  }, []);
+
+  useEffect(() => {
     if (accountId === null && active.length) setAccountId(active[0].id);
   }, [active, accountId]);
 
@@ -31,7 +43,7 @@ export default function DashboardPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
       <section className="space-y-4">
-        <h1 className="text-2xl font-bold">{t("المواعيد المتاحة الآن")}</h1>
+        <h1 id="available-slots" className="scroll-mt-24 text-2xl font-bold">{t("المواعيد المتاحة الآن")}</h1>
         {active.length === 0 ? (
           <Card><CardContent className="pt-5 text-sm text-muted-foreground">{t("لا يوجد حساب بجلسة فعّالة. فعّل حسابًا من صفحة «الحسابات» لعرض المواعيد.")}</CardContent></Card>
         ) : (

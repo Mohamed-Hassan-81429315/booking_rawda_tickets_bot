@@ -21,7 +21,7 @@ export default function WatchesPage() {
   const del = useDeleteWatch();
   const check = useCheckWatch();
   const [result, setResult] = useState<{ id: number; booked: boolean } | null>(null);
-  const [f, setF] = useState({ account_id: 0, date_from: todayISO(1), date_to: todayISO(14), period: "any", visitors: 1, auto_book: false, email_on_booking: false });
+  const [f, setF] = useState({ account_id: 0, date_from: todayISO(1), date_to: todayISO(14), period: "any", visitors: 1, auto_book: false, email_on_booking: false, email_on_slot_found: false });
   const [toDelete, setToDelete] = useState<number | null>(null);
   const accountId = f.account_id || accounts.find((a) => a.status === "active")?.id || 0;
   const label = (id: number) => accounts.find((a) => a.id === id)?.label ?? "—";
@@ -47,7 +47,12 @@ export default function WatchesPage() {
               <input type="checkbox" className="h-4 w-4 accent-[hsl(var(--primary))]" checked={f.email_on_booking} disabled={!f.auto_book} onChange={(e) => setF({ ...f, email_on_booking: e.target.checked })} />
               {t("أرسل التصريح إلى بريدي الإلكتروني بعد نجاح الحجز التلقائي")}
             </label>
-            <p className="text-xs text-muted-foreground sm:col-span-3">{t("يتطلب ذلك تفعيل الحجز التلقائي؛ لن يُرسل بريد عند العثور على موعد فقط.")}</p>
+            <p className="text-xs text-muted-foreground sm:col-span-3">{t("يُرسل التصريح فقط بعد نجاح الحجز التلقائي؛ لتلقي المواعيد عبر البريد، فعّل خيار إشعارات المواعيد.")}</p>
+            <label className="flex items-center gap-2 text-sm sm:col-span-3">
+              <input type="checkbox" className="h-4 w-4 accent-[hsl(var(--primary))]" checked={f.email_on_slot_found} onChange={(e) => setF({ ...f, email_on_slot_found: e.target.checked })} />
+              {t("أرسل لي المواعيد المتاحة عبر البريد الإلكتروني")}
+            </label>
+            <p className="text-xs text-muted-foreground sm:col-span-3">{t("يعمل هذا الخيار سواء كان الحجز التلقائي مفعّلًا أم لا. تُرسل المواعيد الجديدة في رسائل، بحد أقصى 10 مواعيد لكل رسالة.")}</p>
             <p className="text-xs text-muted-foreground sm:col-span-3">{t("يبدأ الفحص فور إنشاء المراقبة. عند تفعيل الحجز التلقائي، يُحجز كل موعد متاح يطابق الفترة المختارة مرة واحدة، وتستمر المراقبة لاكتشاف مواعيد أخرى. يتضمن كل تصريح عدد الزوار المحدد.")}</p>
             <div className="sm:col-span-3"><Button disabled={create.isPending || !accountId}>{t("بدء المراقبة")}</Button></div>
           </form>
