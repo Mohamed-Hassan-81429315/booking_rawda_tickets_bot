@@ -78,6 +78,7 @@ def test_autobook_permit_email_is_disabled_by_default(client, auth, active_accou
     watch = _watch(client, auth, active_account)
 
     assert watch["email_on_booking"] is False
+    assert watch["email_on_slot_found"] is False
     assert len(client.get(f"{P}/permits", headers=auth).json()) == 2
     assert len(sent_mail) == mail_count
 
@@ -94,7 +95,7 @@ def test_autobook_permit_email_can_be_enabled(client, auth, active_account, open
     assert all(email["to"] == "a@x.com" for email in booking_emails)
 
 
-@pytest.mark.parametrize(("slot_count", "email_count"), [(1, 1), (10, 1), (11, 2)])
+@pytest.mark.parametrize(("slot_count", "email_count"), [(1, 1), (10, 1), (11, 2), (21, 3)])
 def test_slot_alert_emails_work_without_autobook_and_are_batched(
     client,
     auth,
@@ -139,12 +140,20 @@ def test_slot_alert_emails_work_without_autobook_and_are_batched(
     assert client.get(f"{P}/permits", headers=auth).json() == []
     alert_emails = sent_mail[mail_count:]
     assert len(alert_emails) == email_count
+    assert all(email["to"] == "a@x.com" for email in alert_emails)
     for batch_index, email in enumerate(alert_emails):
         expected_count = min(10, slot_count - batch_index * 10)
         assert email["html"].count('class="timeline-row"') == expected_count
         assert "مشاهدة جميع المواعيد" in email["html"]
         assert "#available-slots" in email["html"]
 
+    alert = next(
+        notification
+        for notification in client.get(f"{P}/notifications", headers=auth).json()
+        if notification["kind"] == "slot_available"
+    )
+    assert alert["payload"]["total"] == slot_count
+    assert len(alert["payload"]["slots"]) == slot_count
     assert client.post(f"{P}/watches/{response.json()['id']}/check", headers=auth).status_code == 200
     assert len(sent_mail) == mail_count + email_count
 

@@ -11,8 +11,8 @@ from app.db.session import db_session
 from app.models import NusukAccount, Permit, User, Watch
 from app.services.account_service import mark_expired, session_token
 from app.services.booking_service import apply_Nusk_reservations, book_slot
-from app.services.errors import ProviderError, ServiceError, SessionExpired, SlotUnavailable
 from app.services import mailer
+from app.services.errors import ProviderError, ServiceError, SessionExpired, SlotUnavailable
 from app.services.email_templates import slot_availability_email
 from app.services.notification_service import notify
 from app.services.otp_store import OtpStore, get_store

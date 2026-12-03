@@ -284,6 +284,7 @@ def slot_availability_email(
         f"- {slot_date} · {period_names.get(period, period)} · المتبقي {capacity_left}"
         for slot_date, period, capacity_left in slots
     ]
+    slot_text = "\n".join(slot_lines)
     action_button = ""
     action_text = ""
     if action_url:
@@ -299,7 +300,7 @@ def slot_availability_email(
     text = (
         f"{greeting}\n\n"
         f"عُثر على {count} {noun} تطابق مراقبتك:\n\n"
-        f"{chr(10).join(slot_lines)}\n"
+        f"{slot_text}\n"
         f"{action_text}\n"
         f"فريق {BRAND_EN}\n"
     )
