@@ -438,6 +438,8 @@ const TRANSLATIONS: Partial<Record<Exclude<Locale, "ar">, Record<string, string>
     "جيدة": "Good",
     "قوية": "Strong",
     "حجز": "Booking",
+    "أرسل التصريح إلى بريدي الإلكتروني بعد نجاح الحجز التلقائي": "Email me the permit after a successful automatic booking",
+    "يتطلب ذلك تفعيل الحجز التلقائي؛ لن يُرسل بريد عند العثور على موعد فقط.": "Automatic booking must be enabled; no email is sent just because a time slot is found.",
   },
   id: {
     "المزايا": "Fitur", "كل ما تحتاجه لزيارة أيسر للروضة الشريفة": "Semua yang Anda perlukan untuk kunjungan Rawdah yang lebih mudah",
@@ -458,6 +460,8 @@ const TRANSLATIONS: Partial<Record<Exclude<Locale, "ar">, Record<string, string>
     "الإشعارات": "Notifikasi", "تحديد الكل كمقروء": "Tandai semua telah dibaca", "الكل": "Semua",
     "غير المقروءة": "Belum dibaca", "إعادة المحاولة": "Coba lagi", "إضافة": "Tambah",
     "إظهار كلمة المرور": "Tampilkan kata sandi", "إخفاء كلمة المرور": "Sembunyikan kata sandi",
+    "أرسل التصريح إلى بريدي الإلكتروني بعد نجاح الحجز التلقائي": "Kirim izin ke email saya setelah pemesanan otomatis berhasil",
+    "يتطلب ذلك تفعيل الحجز التلقائي؛ لن يُرسل بريد عند العثور على موعد فقط.": "Pemesanan otomatis harus diaktifkan; email tidak dikirim hanya karena jadwal ditemukan.",
   },
   tr: {
     "المزايا": "Özellikler", "كل ما تحتاجه لزيارة أيسر للروضة الشريفة": "Daha kolay bir Ravza ziyareti için ihtiyacınız olan her şey",
@@ -478,6 +482,8 @@ const TRANSLATIONS: Partial<Record<Exclude<Locale, "ar">, Record<string, string>
     "الإشعارات": "Bildirimler", "تحديد الكل كمقروء": "Tümünü okundu olarak işaretle", "الكل": "Tümü",
     "غير المقروءة": "Okunmamış", "إعادة المحاولة": "Tekrar dene", "إضافة": "Ekle",
     "إظهار كلمة المرور": "Şifreyi göster", "إخفاء كلمة المرور": "Şifreyi gizle",
+    "أرسل التصريح إلى بريدي الإلكتروني بعد نجاح الحجز التلقائي": "Otomatik rezervasyon başarılı olduğunda izin belgesini e-postayla gönder",
+    "يتطلب ذلك تفعيل الحجز التلقائي؛ لن يُرسل بريد عند العثور على موعد فقط.": "Otomatik rezervasyon etkin olmalıdır; yalnızca uygun bir saat bulunduğunda e-posta gönderilmez.",
   },
   ur: {
     "المزايا": "خصوصیات", "كل ما تحتاجه لزيارة أيسر للروضة الشريفة": "روضہ کی آسان زیارت کے لیے آپ کی ہر ضرورت",
@@ -498,6 +504,8 @@ const TRANSLATIONS: Partial<Record<Exclude<Locale, "ar">, Record<string, string>
     "الإشعارات": "اطلاعات", "تحديد الكل كمقروء": "سب کو پڑھا ہوا نشان زد کریں", "الكل": "سب",
     "غير المقروءة": "غیر پڑھی ہوئی", "إعادة المحاولة": "دوبارہ کوشش کریں", "إضافة": "شامل کریں",
     "إظهار كلمة المرور": "پاس ورڈ دکھائیں", "إخفاء كلمة المرور": "پاس ورڈ چھپائیں",
+    "أرسل التصريح إلى بريدي الإلكتروني بعد نجاح الحجز التلقائي": "خودکار بکنگ کامیاب ہونے کے بعد اجازت نامہ مجھے ای میل کریں",
+    "يتطلب ذلك تفعيل الحجز التلقائي؛ لن يُرسل بريد عند العثور على موعد فقط.": "اس کے لیے خودکار بکنگ فعال ہونا ضروری ہے؛ صرف وقت ملنے پر ای میل نہیں بھیجی جائے گی۔",
   },
   ru: {
     "المزايا": "Возможности", "كل ما تحتاجه لزيارة أيسر للروضة الشريفة": "Всё необходимое для удобного посещения Рауды",
@@ -518,6 +526,8 @@ const TRANSLATIONS: Partial<Record<Exclude<Locale, "ar">, Record<string, string>
     "الإشعارات": "Уведомления", "تحديد الكل كمقروء": "Отметить всё как прочитанное", "الكل": "Все",
     "غير المقروءة": "Непрочитанные", "إعادة المحاولة": "Повторить", "إضافة": "Добавить",
     "إظهار كلمة المرور": "Показать пароль", "إخفاء كلمة المرور": "Скрыть пароль",
+    "أرسل التصريح إلى بريدي الإلكتروني بعد نجاح الحجز التلقائي": "Отправить разрешение на мою почту после успешной автоматической записи",
+    "يتطلب ذلك تفعيل الحجز التلقائي؛ لن يُرسل بريد عند العثور على موعد فقط.": "Для этого нужно включить автоматическую запись; письмо не отправляется только при обнаружении времени.",
   },
   uz: {
     "المزايا": "Afzalliklar", "كل ما تحتاجه لزيارة أيسر للروضة الشريفة": "Ravzaga qulay tashrif uchun kerak bo‘lgan barcha imkoniyatlar",
@@ -538,6 +548,8 @@ const TRANSLATIONS: Partial<Record<Exclude<Locale, "ar">, Record<string, string>
     "الإشعارات": "Bildirishnomalar", "تحديد الكل كمقروء": "Barchasini o‘qilgan deb belgilash", "الكل": "Barchasi",
     "غير المقروءة": "O‘qilmagan", "إعادة المحاولة": "Qayta urinish", "إضافة": "Qo‘shish",
     "إظهار كلمة المرور": "Parolni ko‘rsatish", "إخفاء كلمة المرور": "Parolni yashirish",
+    "أرسل التصريح إلى بريدي الإلكتروني بعد نجاح الحجز التلقائي": "Avtomatik bron muvaffaqiyatli bo‘lgach, ruxsatnomani elektron pochtamga yuboring",
+    "يتطلب ذلك تفعيل الحجز التلقائي؛ لن يُرسل بريد عند العثور على موعد فقط.": "Buning uchun avtomatik bron yoqilgan bo‘lishi kerak; vaqt topilganining o‘zi email yuborish uchun yetarli emas.",
   },
   ky: {
     "المزايا": "Мүмкүнчүлүктөр", "كل ما تحتاجه لزيارة أيسر للروضة الشريفة": "Раудага ыңгайлуу баруу үчүн керектүү нерселердин баары",
@@ -558,6 +570,8 @@ const TRANSLATIONS: Partial<Record<Exclude<Locale, "ar">, Record<string, string>
     "الإشعارات": "Эскертмелер", "تحديد الكل كمقروء": "Баарын окулду деп белгилөө", "الكل": "Баары",
     "غير المقروءة": "Окула элек", "إعادة المحاولة": "Кайра аракет кылуу", "إضافة": "Кошуу",
     "إظهار كلمة المرور": "Сырсөздү көрсөтүү", "إخفاء كلمة المرور": "Сырсөздү жашыруу",
+    "أرسل التصريح إلى بريدي الإلكتروني بعد نجاح الحجز التلقائي": "Автоматтык жазылуу ийгиликтүү болгондо уруксатты электрондук почтама жөнөтүңүз",
+    "يتطلب ذلك تفعيل الحجز التلقائي؛ لن يُرسل بريد عند العثور على موعد فقط.": "Бул үчүн автоматтык жазылуу күйгүзүлүшү керек; убакыт табылганы үчүн эле кат жөнөтүлбөйт.",
   },
   ms: {
     "المزايا": "Ciri-ciri", "كل ما تحتاجه لزيارة أيسر للروضة الشريفة": "Semua yang anda perlukan untuk lawatan Rawdah yang lebih mudah",
@@ -577,6 +591,8 @@ const TRANSLATIONS: Partial<Record<Exclude<Locale, "ar">, Record<string, string>
     "احجز": "Tempah", "حذف": "Padam", "إلغاء": "Batal", "تنزيل": "Muat turun", "مشاركة": "Kongsi",
     "الإشعارات": "Pemberitahuan", "تحديد الكل كمقروء": "Tandakan semua sebagai dibaca", "الكل": "Semua",
     "غير المقروءة": "Belum dibaca", "إعادة المحاولة": "Cuba semula", "إضافة": "Tambah",
+    "أرسل التصريح إلى بريدي الإلكتروني بعد نجاح الحجز التلقائي": "E-melkan permit kepada saya selepas tempahan automatik berjaya",
+    "يتطلب ذلك تفعيل الحجز التلقائي؛ لن يُرسل بريد عند العثور على موعد فقط.": "Tempahan automatik mesti diaktifkan; e-mel tidak dihantar hanya kerana waktu ditemui.",
     "إظهار كلمة المرور": "Tunjukkan kata laluan", "إخفاء كلمة المرور": "Sembunyikan kata laluan",
   },
 };

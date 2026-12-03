@@ -72,6 +72,7 @@ class Watch(Base):
     period: Mapped[str] = mapped_column(String(20), default="any")
     visitors: Mapped[int] = mapped_column(default=1)
     auto_book: Mapped[bool] = mapped_column(default=False)
+    email_on_booking: Mapped[bool] = mapped_column(default=False)
     is_active: Mapped[bool] = mapped_column(default=True)
     notified_slot_ids: Mapped[list] = mapped_column(JSON, default=list)
     last_checked_at: Mapped[datetime | None] = mapped_column(

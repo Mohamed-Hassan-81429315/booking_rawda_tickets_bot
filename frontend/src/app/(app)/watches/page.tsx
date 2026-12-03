@@ -21,7 +21,7 @@ export default function WatchesPage() {
   const del = useDeleteWatch();
   const check = useCheckWatch();
   const [result, setResult] = useState<{ id: number; booked: boolean } | null>(null);
-  const [f, setF] = useState({ account_id: 0, date_from: todayISO(1), date_to: todayISO(14), period: "any", visitors: 1, auto_book: false });
+  const [f, setF] = useState({ account_id: 0, date_from: todayISO(1), date_to: todayISO(14), period: "any", visitors: 1, auto_book: false, email_on_booking: false });
   const [toDelete, setToDelete] = useState<number | null>(null);
   const accountId = f.account_id || accounts.find((a) => a.status === "active")?.id || 0;
   const label = (id: number) => accounts.find((a) => a.id === id)?.label ?? "—";
@@ -42,7 +42,12 @@ export default function WatchesPage() {
               <Select id="w-per" value={f.period} onChange={(e) => setF({ ...f, period: e.target.value })}>
                 {Object.entries(PERIOD_AR).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</Select></div>
             <div className="space-y-1.5"><Label htmlFor="w-vis">{t("عدد الزوار")}</Label><Input id="w-vis" type="number" min={1} max={10} value={f.visitors} onChange={(e) => setF({ ...f, visitors: Math.min(10, Math.max(1, Number(e.target.value) || 1)) })} /></div>
-            <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-[hsl(var(--primary))]" checked={f.auto_book} onChange={(e) => setF({ ...f, auto_book: e.target.checked })} /> {t("احجز تلقائيًا عند توفر موعد")}</label>
+            <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-[hsl(var(--primary))]" checked={f.auto_book} onChange={(e) => setF({ ...f, auto_book: e.target.checked, email_on_booking: e.target.checked && f.email_on_booking })} /> {t("احجز تلقائيًا عند توفر موعد")}</label>
+            <label className="flex items-center gap-2 text-sm sm:col-span-3">
+              <input type="checkbox" className="h-4 w-4 accent-[hsl(var(--primary))]" checked={f.email_on_booking} disabled={!f.auto_book} onChange={(e) => setF({ ...f, email_on_booking: e.target.checked })} />
+              {t("أرسل التصريح إلى بريدي الإلكتروني بعد نجاح الحجز التلقائي")}
+            </label>
+            <p className="text-xs text-muted-foreground sm:col-span-3">{t("يتطلب ذلك تفعيل الحجز التلقائي؛ لن يُرسل بريد عند العثور على موعد فقط.")}</p>
             <p className="text-xs text-muted-foreground sm:col-span-3">{t("يبدأ الفحص فور إنشاء المراقبة. عند تفعيل الحجز التلقائي، يُحجز كل موعد متاح يطابق الفترة المختارة مرة واحدة، وتستمر المراقبة لاكتشاف مواعيد أخرى. يتضمن كل تصريح عدد الزوار المحدد.")}</p>
             <div className="sm:col-span-3"><Button disabled={create.isPending || !accountId}>{t("بدء المراقبة")}</Button></div>
           </form>

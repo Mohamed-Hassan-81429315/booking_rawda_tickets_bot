@@ -72,6 +72,28 @@ def test_autobook_happens_right_after_creating_the_watch(client, auth, active_ac
     assert listed["permit_id"] in {p["id"] for p in permits}
 
 
+def test_autobook_permit_email_is_disabled_by_default(client, auth, active_account, open_slots, sent_mail):
+    mail_count = len(sent_mail)
+
+    watch = _watch(client, auth, active_account)
+
+    assert watch["email_on_booking"] is False
+    assert len(client.get(f"{P}/permits", headers=auth).json()) == 2
+    assert len(sent_mail) == mail_count
+
+
+def test_autobook_permit_email_can_be_enabled(client, auth, active_account, open_slots, sent_mail):
+    mail_count = len(sent_mail)
+
+    watch = _watch(client, auth, active_account, email_on_booking=True)
+
+    assert watch["email_on_booking"] is True
+    assert len(client.get(f"{P}/permits", headers=auth).json()) == 2
+    booking_emails = sent_mail[mail_count:]
+    assert len(booking_emails) == 2
+    assert all(email["to"] == "a@x.com" for email in booking_emails)
+
+
 def test_autobook_respects_preferred_period_and_does_not_repeat_a_slot(client, auth, active_account, open_slots):
     w = _watch(client, auth, active_account, period="evening")
     permits = client.get(f"{P}/permits", headers=auth).json()

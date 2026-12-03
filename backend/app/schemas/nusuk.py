@@ -53,6 +53,7 @@ class WatchCreate(BaseModel):
     period: Period = "any"
     visitors: int = Field(default=1, ge=1, le=10)
     auto_book: bool = False
+    email_on_booking: bool = False
 
     @model_validator(mode="after")
     def check_range(self) -> Self:
@@ -80,6 +81,7 @@ class WatchOut(BaseModel):
     period: str
     visitors: int
     auto_book: bool
+    email_on_booking: bool
     is_active: bool
     last_checked_at: datetime | None
     last_error: str | None

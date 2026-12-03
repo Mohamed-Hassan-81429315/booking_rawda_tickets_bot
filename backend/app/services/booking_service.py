@@ -214,11 +214,12 @@ def book_slot(
     db.commit()
     db.refresh(permit)
 
-    _send_booking_email(
-        db,
-        permit,
-        acc,
-        permit.qr_png,
-    )
+    if watch is None or watch.email_on_booking:
+        _send_booking_email(
+            db,
+            permit,
+            acc,
+            permit.qr_png,
+        )
 
     return permit

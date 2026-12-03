@@ -54,7 +54,7 @@ export function useVerifyLogin() {
 export function useCreateWatch() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (b: { account_id: number; date_from: string; date_to: string; period: string; visitors: number; auto_book: boolean }) =>
+    mutationFn: (b: { account_id: number; date_from: string; date_to: string; period: string; visitors: number; auto_book: boolean; email_on_booking: boolean }) =>
       api<Watch>("/watches", "POST", b),
     onSuccess: refreshSoon(qc),
   });
