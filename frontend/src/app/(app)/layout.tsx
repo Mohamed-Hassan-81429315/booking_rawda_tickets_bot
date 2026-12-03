@@ -11,7 +11,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => setMounted(true), []);
   useEffect(() => {
-    if (mounted && !token) router.replace("/login");
+    if (mounted && !token) router.replace("/");
   }, [mounted, token, router]);
 
   if (!mounted || !token) return null;

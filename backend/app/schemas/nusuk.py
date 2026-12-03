@@ -1,8 +1,15 @@
+
 import re
 from datetime import date, datetime
 from typing import Literal, Self
 
-from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    EmailStr,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 Period = Literal["any", "morning", "afternoon", "evening"]
 
@@ -14,7 +21,11 @@ class AccountCreate(BaseModel):
     @field_validator("label", mode="before")
     @classmethod
     def trim_label(cls, value: str) -> str:
-        return re.sub(r"\s+", " ", value).strip() if isinstance(value, str) else value
+        return (
+            re.sub(r"\s+", " ", value).strip()
+            if isinstance(value, str)
+            else value
+        )
 
 
 class AccountOut(BaseModel):
@@ -23,11 +34,16 @@ class AccountOut(BaseModel):
     identifier: str
     status: str
     session_expires_at: datetime | None
+
     model_config = {"from_attributes": True}
 
 
 class OtpVerify(BaseModel):
-    otp: str = Field(min_length=4, max_length=10, pattern=r"^\d+$")
+    otp: str = Field(
+        min_length=4,
+        max_length=10,
+        pattern=r"^\d+$",
+    )
 
 
 class WatchCreate(BaseModel):
@@ -41,9 +57,13 @@ class WatchCreate(BaseModel):
     @model_validator(mode="after")
     def check_range(self) -> Self:
         if self.date_to < self.date_from:
-            raise ValueError("date_to must be on or after date_from")
+            raise ValueError(
+                "date_to must be on or after date_from"
+            )
+
         if (self.date_to - self.date_from).days > 31:
             raise ValueError("range cannot exceed 31 days")
+
         return self
 
 
@@ -65,6 +85,7 @@ class WatchOut(BaseModel):
     last_error: str | None
     permit_id: int | None = None
     permit_count: int = 0
+
     model_config = {"from_attributes": True}
 
 
@@ -93,6 +114,10 @@ class PermitOut(BaseModel):
     status: str
     source: str
     has_qr: bool
+
+    # Original payload decoded from the provider-issued QR.
+    qr_text: str | None = None
+
     created_at: datetime
 
 
@@ -103,4 +128,5 @@ class NotificationOut(BaseModel):
     payload: dict | None = None
     is_read: bool
     created_at: datetime
+
     model_config = {"from_attributes": True}
