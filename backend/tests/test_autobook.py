@@ -62,6 +62,13 @@ def _watch(client, auth, acc, auto_book=True, **kw):
     return client.post(f"{P}/watches", json=body, headers=auth).json()
 
 
+@pytest.fixture(autouse=True)
+def fast_autobook_interval(monkeypatch):
+    from app.services import watch_service
+
+    monkeypatch.setattr(watch_service, "_AUTOBOOK_INTERVAL_SECONDS", 0)
+
+
 def test_autobook_happens_right_after_creating_the_watch(client, auth, active_account, open_slots):
     w = _watch(client, auth, active_account)
     permits = client.get(f"{P}/permits", headers=auth).json()
@@ -70,6 +77,34 @@ def test_autobook_happens_right_after_creating_the_watch(client, auth, active_ac
     listed = client.get(f"{P}/watches", headers=auth).json()[0]
     assert listed["id"] == w["id"] and listed["permit_count"] == 2 and listed["is_active"] is True
     assert listed["permit_id"] in {p["id"] for p in permits}
+
+
+def test_autobook_waits_30_seconds_between_global_booking_attempts(
+    client, auth, active_account, open_slots, monkeypatch
+):
+    from app.services import otp_store, watch_service
+
+    now = [1000.0]
+    booking_times = []
+    real_book = get_provider().__class__.book
+
+    monkeypatch.setattr(otp_store.time, "time", lambda: now[0])
+    monkeypatch.setattr(watch_service, "_AUTOBOOK_INTERVAL_SECONDS", 30)
+    monkeypatch.setattr(
+        watch_service.time,
+        "sleep",
+        lambda seconds: now.__setitem__(0, now[0] + seconds),
+    )
+
+    def record_booking(self, token, slot, visitors):
+        booking_times.append(now[0])
+        return real_book(self, token, slot, visitors)
+
+    monkeypatch.setattr(get_provider().__class__, "book", record_booking)
+    _watch(client, auth, active_account)
+
+    assert len(booking_times) == 2
+    assert booking_times[1] - booking_times[0] >= 30
 
 
 def test_autobook_permit_email_is_disabled_by_default(client, auth, active_account, open_slots, sent_mail):

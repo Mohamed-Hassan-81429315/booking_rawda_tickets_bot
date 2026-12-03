@@ -1,4 +1,5 @@
 import logging
+import time
 from threading import Event, Thread
 from urllib.parse import urlencode
 
@@ -21,17 +22,47 @@ from app.services.providers.base import Slot
 
 log = logging.getLogger(__name__)
 _WATCH_LOCK_TTL = 120
+_AUTOBOOK_LOCK_KEY = "autobook:global"
+_AUTOBOOK_LOCK_TTL = 120
+_AUTOBOOK_INTERVAL_SECONDS = 30
 
 
-def _keep_watch_lock(store: OtpStore, key: str, token: str, stop: Event) -> None:
-    while not stop.wait(_WATCH_LOCK_TTL / 3):
+def _keep_lock(store: OtpStore, key: str, token: str, ttl: int, stop: Event) -> None:
+    while not stop.wait(ttl / 3):
         try:
-            if not store.renew_lock(key, token, _WATCH_LOCK_TTL):
-                log.warning("watch lock lease lost for %s", key)
+            if not store.renew_lock(key, token, ttl):
+                log.warning("lock lease lost for %s", key)
                 return
         except Exception:
-            log.exception("failed to renew watch lock for %s", key)
+            log.exception("failed to renew lock for %s", key)
             return
+
+
+def _auto_book_slot(db: Session, account: NusukAccount, slot: Slot, watch: Watch) -> None:
+    store = get_store()
+    lock_token = None
+    while lock_token is None:
+        lock_token = store.try_lock(_AUTOBOOK_LOCK_KEY, _AUTOBOOK_LOCK_TTL)
+        if lock_token is None:
+            time.sleep(1)
+
+    stop_renewal = Event()
+    renewal = Thread(
+        target=_keep_lock,
+        args=(store, _AUTOBOOK_LOCK_KEY, lock_token, _AUTOBOOK_LOCK_TTL, stop_renewal),
+        daemon=True,
+    )
+    renewal.start()
+    try:
+        book_slot(db, account, slot, watch.visitors, watch)
+    finally:
+        stop_renewal.set()
+        renewal.join(timeout=1)
+        if _AUTOBOOK_INTERVAL_SECONDS:
+            if not store.renew_lock(_AUTOBOOK_LOCK_KEY, lock_token, _AUTOBOOK_INTERVAL_SECONDS):
+                log.error("auto-book interval lock lease lost")
+        else:
+            store.unlock(_AUTOBOOK_LOCK_KEY, lock_token)
 
 
 def matches(watch: Watch, slot: Slot) -> bool:
@@ -184,7 +215,7 @@ def check_watch(db: Session, watch_id: int) -> None:
         booked_any = False
         for slot in found:
             try:
-                book_slot(db, acc, slot, watch.visitors, watch)
+                _auto_book_slot(db, acc, slot, watch)
                 booked_slots.add((slot.date, slot.period))
                 booked_any = True
             except SlotUnavailable:
@@ -223,8 +254,8 @@ def run_locked(watch_id: int) -> bool:
         return False
     stop_renewal = Event()
     renewal = Thread(
-        target=_keep_watch_lock,
-        args=(store, key, lock_token, stop_renewal),
+        target=_keep_lock,
+        args=(store, key, lock_token, _WATCH_LOCK_TTL, stop_renewal),
         daemon=True,
     )
     renewal.start()
