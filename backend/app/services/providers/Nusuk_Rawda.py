@@ -16,13 +16,13 @@ PERIODS = ("morning", "afternoon", "evening")
 log = logging.getLogger(__name__)
 
 
-class NuskProvider(NusukProvider):
+class NusukRawdaProvider(NusukProvider):
     """Development/test provider. Never usable when ENV=production."""
 
     def start_login(self, identifier: str, notify_email: str | None = None, owner_name: str | None = None, account_id: int | None = None) -> str:
         """Simulates Nusuk sending a one-time code to the account owner by email."""
         code = f"{secrets.randbelow(10**6):06d}"
-        challenge = f"Nusk-{secrets.token_urlsafe(12)}"
+        challenge = f"Nusuk_Rawda-{secrets.token_urlsafe(12)}"
         minutes = get_settings().otp_ttl_seconds // 60
         to = identifier if "@" in identifier else notify_email
         if mailer.smtp_configured():
@@ -38,15 +38,15 @@ class NuskProvider(NusukProvider):
         return challenge
 
     def complete_login(self, challenge_id: str, otp: str) -> SessionInfo:
-        if not challenge_id.startswith("Nusk-") or not get_store().verify(challenge_id, digest(challenge_id, otp)):
+        if not challenge_id.startswith("Nusuk_Rawda-") or not get_store().verify(challenge_id, digest(challenge_id, otp)):
             raise InvalidOtp()
         return SessionInfo(
-            token=f"Nusk-token-{secrets.token_hex(8)}",
+            token=f"Nusuk_Rawda-token-{secrets.token_hex(8)}",
             expires_at=datetime.now(timezone.utc) + timedelta(hours=get_settings().Nusk_session_hours),
         )
 
     def list_slots(self, token: str, date_from: date, date_to: date) -> list[Slot]:
-        if not token.startswith("Nusk-token-"):
+        if not token.startswith("Nusuk_Rawda-token-"):
             raise SessionExpired()
         slots: list[Slot] = []
         d = date_from
@@ -58,14 +58,14 @@ class NuskProvider(NusukProvider):
         return slots
 
     def book(self, token: str, slot: Slot, visitors: int) -> BookingResult:
-        if not token.startswith("Nusk-token-"):
+        if not token.startswith("Nusuk_Rawda-token-"):
             raise SessionExpired()
-        ref = f"Nusk-{secrets.token_hex(4).upper()}"
+        ref = f"Nusuk_Rawda-{secrets.token_hex(4).upper()}"
         payload = f"{ref}|{slot.date.isoformat()}|{slot.period}|{visitors}"
         enc = cv2.QRCodeEncoder.create()
         qr = enc.encode(payload)
         if qr is None:
-            raise SlotUnavailable("Nusk QR generation failed")
+            raise SlotUnavailable("Nusuk_Rawda QR generation failed")
         qr = cv2.copyMakeBorder(qr, 20, 20, 20, 20, cv2.BORDER_CONSTANT, value=255)
         qr = cv2.resize(qr, None, fx=6, fy=6, interpolation=cv2.INTER_NEAREST)
         ok, buf = cv2.imencode(".png", qr.astype(np.uint8))

@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     access_token_minutes: int = 60
     cors_origins: list[str] = ["http://localhost:3000"]
     allow_registration: bool = True
-    provider: str = "Nusk"
+    provider: str = "Nusuk_Rawda"
     nusuk_api_base_url: str = ""
     nusuk_api_key: str = ""
     monitor_interval_seconds: int = 30

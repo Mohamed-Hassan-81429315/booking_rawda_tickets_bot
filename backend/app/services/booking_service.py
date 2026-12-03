@@ -20,13 +20,13 @@ log = logging.getLogger(__name__)
 
 
 def apply_Nusk_reservations(db: Session, slots: list[Slot]) -> list[Slot]:
-    if get_settings().provider != "Nusk" or not slots:
+    if get_settings().provider != "Nusuk_Rawda" or not slots:
         return slots
 
     booked = db.execute(
         select(Permit.slot_date, Permit.slot_period, func.sum(Permit.visitors))
         .where(
-            Permit.source == "Nusk",
+            Permit.source == "Nusuk_Rawda",
             Permit.slot_date >= min(slot.date for slot in slots),
             Permit.slot_date <= max(slot.date for slot in slots),
         )
@@ -72,7 +72,7 @@ def _send_booking_email(db: Session, permit: Permit, acc: NusukAccount, qr_png: 
         period=permit.slot_period,
         visitors=permit.visitors,
         has_qr=qr_png is not None,
-        is_real=permit.source == "Nusk",
+        is_real=permit.source == "Nusuk_Rawda",
         download_url=download_url,
     )
     try:

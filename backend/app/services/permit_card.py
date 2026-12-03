@@ -60,7 +60,7 @@ def render_permit_card(
     draw.rectangle((0, 0, _WIDTH, 240), fill=_GREEN)
     _draw_centered_arabic(
         draw,
-        "بطاقة حجز الروضة الشريفة" if source == "Nusk" else "بطاقة حجز الروضة الشريفة",
+        "بطاقة حجز الروضة الشريفة" if source == "Nusuk_Rawda" else "بطاقة حجز الروضة الشريفة",
         152,
         _font(arabic_bold, fallback_bold, 76),
         "white",
@@ -95,7 +95,7 @@ def render_permit_card(
     _draw_centered_arabic(draw, date_text, 510, _font(arabic, fallback, 56), _MUTED)
 
     qr_top = 670
-    if source == "Nusk":
+    if source == "Nusuk_Rawda":
         draw.rounded_rectangle((310, 560, 1130, 640), radius=16, fill="#fff3dc", outline="#e8c77d", width=2)
         _draw_centered_arabic(
             draw,

@@ -5,7 +5,7 @@ P = "/api/v1"
 
 def test_meta_reports_real_mode_for_Nusk_provider(client):
     r = client.get(f"{P}/meta")
-    assert r.status_code == 200 and r.json() == {"provider": "Nusk", "real": True}
+    assert r.status_code == 200 and r.json() == {"provider": "Nusuk_Rawda", "real": True}
 
 
 def test_meta_reports_selected_official_provider_without_claiming_api_connectivity(client, monkeypatch):
@@ -28,5 +28,5 @@ def test_permits_are_marked_with_their_source_and_Nusk_references(client, auth, 
         headers=auth,
     )
     assert r.status_code == 201
-    assert r.json()["source"] == "Nusk" and r.json()["reference"].startswith("Nusk-")
-    assert client.get(f"{P}/permits", headers=auth).json()[0]["source"] == "Nusk"
+    assert r.json()["source"] == "Nusuk_Rawda" and r.json()["reference"].startswith("Nusuk_Rawda-")
+    assert client.get(f"{P}/permits", headers=auth).json()[0]["source"] == "Nusuk_Rawda"
