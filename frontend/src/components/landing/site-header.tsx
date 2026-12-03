@@ -27,7 +27,6 @@ export function SiteHeader() {
     { href: "#features", label: messages.services },
     { href: "#how", label: messages.how },
     { href: "/login", label: messages.availability, isPage: true },
-    { href: "#contact", label: messages.contact },
   ];
   const appLinks = [
     { href: "/dashboard", label: messages.availability, icon: LayoutDashboard },
