@@ -1,14 +1,10 @@
+"use client";
+
 import { BellRing, KeyRound, LockKeyhole, QrCode, ShieldCheck, Sparkles, UserRound, Zap } from "lucide-react";
-import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/landing/site-header";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/lib/locale";
-
-export const metadata: Metadata = {
-  title: "من نحن | الروضة الشريفة",
-  description: "منصة متكاملة لمتابعة المواعيد المتاحة لزيارة الروضة الشريفة، وإدارة حسابات نسك، وحفظ التصاريح بأمان.",
-};
 
 const STATS = [
   { value: "٣٠ ثانية", label: "بين كل فحص وآخر للمواعيد" },

@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { SiteHeader } from "@/components/landing/site-header";
 import { ApiError, publicApi } from "@/lib/api";
 import { buildPermitCardBlob, type PermitCardData } from "@/lib/permit-card";
-import { LocaleSwitcher } from "@/components/locale-switcher";
 import { useLocale } from "@/lib/locale";
 
 type PermitDownloadData = PermitCardData & {
@@ -85,9 +85,10 @@ export default function PermitDownloadPage() {
   }, [imageUrl]);
 
   return (
-    <main className="min-h-screen bg-muted/40 px-4 py-10">
+    <>
+    <SiteHeader />
+    <main className="min-h-[calc(100vh-4.5rem)] bg-muted/40 px-4 py-10">
       <section className="mx-auto flex max-w-md flex-col items-center gap-5 rounded-xl border border-border bg-card p-6 text-center shadow-sm">
-        <div className="flex w-full justify-end"><LocaleSwitcher /></div>
         <h1 className="text-xl font-bold">{t("تنزيل صورة التصريح")}</h1>
         <p role="status" className="text-sm text-muted-foreground">{t(status)}</p>
         {imageUrl && (
@@ -101,5 +102,6 @@ export default function PermitDownloadPage() {
         )}
       </section>
     </main>
+    </>
   );
 }

@@ -8,6 +8,7 @@ export { LOCALES, type Locale } from "@/lib/locale-config";
 
 const MESSAGES = {
   ar: {
+    siteName: "حجز الروضة",
     home: "الرئيسية", services: "الخدمات", how: "كيف نعمل", availability: "المواعيد المتاحة", contact: "اتصل بنا",
     login: "دخول الزائر", register: "ابدأ الآن", language: "اللغة", menu: "القائمة",
     monitoring: "المراقبة", permits: "التصاريح", accounts: "الحسابات",
@@ -19,6 +20,7 @@ const MESSAGES = {
     preview: "صورة توضيحية ببيانات تجريبية",
   },
   en: {
+    siteName: "Rawdah Booking",
     home: "Home", services: "Services", how: "How it works", availability: "Available times", contact: "Contact",
     login: "Sign in", register: "Get started", language: "Language", menu: "Main menu",
     monitoring: "Monitoring", permits: "Permits", accounts: "Accounts",
@@ -30,6 +32,7 @@ const MESSAGES = {
     preview: "Illustration with sample data",
   },
   id: {
+    siteName: "Pemesanan Rawdah",
     home: "Beranda", services: "Layanan", how: "Cara kerja", availability: "Jadwal tersedia", contact: "Hubungi kami",
     login: "Masuk", register: "Mulai sekarang", language: "Bahasa", menu: "Menu utama",
     monitoring: "Pemantauan", permits: "Izin", accounts: "Akun",
@@ -41,6 +44,7 @@ const MESSAGES = {
     preview: "Ilustrasi dengan data contoh",
   },
   tr: {
+    siteName: "Ravza Rezervasyonu",
     home: "Ana sayfa", services: "Hizmetler", how: "Nasıl çalışır", availability: "Uygun randevular", contact: "İletişim",
     login: "Giriş yap", register: "Hemen başlayın", language: "Dil", menu: "Ana menü",
     monitoring: "Takip", permits: "İzinler", accounts: "Hesaplar",
@@ -52,6 +56,7 @@ const MESSAGES = {
     preview: "Örnek veriler içeren görsel",
   },
   ur: {
+    siteName: "روضہ بکنگ",
     home: "مرکزی صفحہ", services: "خدمات", how: "طریقۂ کار", availability: "دستیاب اوقات", contact: "رابطہ",
     login: "سائن اِن", register: "ابھی شروع کریں", language: "زبان", menu: "مرکزی مینو",
     monitoring: "نگرانی", permits: "اجازت نامے", accounts: "اکاؤنٹس",
@@ -63,6 +68,7 @@ const MESSAGES = {
     preview: "نمونہ ڈیٹا کے ساتھ وضاحتی تصویر",
   },
   ru: {
+    siteName: "Бронирование Рауды",
     home: "Главная", services: "Услуги", how: "Как это работает", availability: "Доступное время", contact: "Контакты",
     login: "Войти", register: "Начать", language: "Язык", menu: "Главное меню",
     monitoring: "Отслеживание", permits: "Разрешения", accounts: "Аккаунты",
@@ -74,6 +80,7 @@ const MESSAGES = {
     preview: "Иллюстрация с демонстрационными данными",
   },
   uz: {
+    siteName: "Ravzaga yozilish",
     home: "Bosh sahifa", services: "Xizmatlar", how: "Qanday ishlaydi", availability: "Bo‘sh vaqtlar", contact: "Aloqa",
     login: "Kirish", register: "Boshlash", language: "Til", menu: "Asosiy menyu",
     monitoring: "Kuzatuv", permits: "Ruxsatnomalar", accounts: "Hisoblar",
@@ -85,6 +92,7 @@ const MESSAGES = {
     preview: "Namuna ma’lumotlari bilan tasvir",
   },
   ky: {
+    siteName: "Раудага жазылуу",
     home: "Башкы бет", services: "Кызматтар", how: "Кантип иштейт", availability: "Бош убакыттар", contact: "Байланыш",
     login: "Кирүү", register: "Баштоо", language: "Тил", menu: "Негизги меню",
     monitoring: "Көзөмөл", permits: "Уруксаттар", accounts: "Аккаунттар",
@@ -96,6 +104,7 @@ const MESSAGES = {
     preview: "Үлгү маалыматтары бар иллюстрация",
   },
   ms: {
+    siteName: "Tempahan Rawdah",
     home: "Laman utama", services: "Perkhidmatan", how: "Cara ia berfungsi", availability: "Waktu tersedia", contact: "Hubungi kami",
     login: "Log masuk", register: "Mula sekarang", language: "Bahasa", menu: "Menu utama",
     monitoring: "Pemantauan", permits: "Permit", accounts: "Akaun",
@@ -107,6 +116,7 @@ const MESSAGES = {
     preview: "Ilustrasi dengan data contoh",
   },
 } satisfies Record<Locale, {
+  siteName: string;
   home: string; services: string; how: string; availability: string; contact: string;
   login: string; register: string; language: string; menu: string; monitoring: string;
   permits: string; accounts: string; eyebrow: string;

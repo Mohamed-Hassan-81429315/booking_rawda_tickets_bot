@@ -21,7 +21,10 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { lang } = await params;
   const locale = isLocale(lang) ? lang : "ar";
-  return METADATA[locale];
+  return {
+    title: { absolute: METADATA[locale].title },
+    description: METADATA[locale].description,
+  };
 }
 
 export function generateStaticParams() {

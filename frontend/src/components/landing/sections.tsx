@@ -170,12 +170,12 @@ export function Contact() {
 }
 
 export function SiteFooter() {
-  const { t } = useLocale();
+  const { t, messages } = useLocale();
   return (
     <footer className="border-t border-border bg-card">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="font-semibold text-foreground">{SITE.name} <span dir="ltr" className="font-normal text-muted-foreground">· {SITE.nameEn}</span></p>
+          <p className="font-semibold text-foreground">{messages.siteName}</p>
           <p className="mt-1 max-w-xl text-xs leading-6">{t("خدمة مستقلة؛ لسنا تابعين لتطبيق نسك أو وزارة الحج والعمرة ولا معتمدين منهما. العلامات المعروضة في الصور التوضيحية تعود لأصحابها.")}</p>
         </div>
         <nav aria-label={t("روابط التذييل")} className="flex gap-5">

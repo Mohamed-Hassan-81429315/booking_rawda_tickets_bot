@@ -8,8 +8,7 @@ import { PasswordInput } from "@/components/password-input";
 import { GenerateButton, GeneratedNote } from "@/components/password-generator";
 import { PasswordMeter } from "@/components/password-meter";
 import { SubmitButton } from "@/components/submit-button";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { LocaleSwitcher } from "@/components/locale-switcher";
+import { SiteHeader } from "@/components/landing/site-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -75,10 +74,10 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="min-h-screen">
+    <>
+    <SiteHeader />
+    <main className="min-h-[calc(100vh-4.5rem)]">
       <div className="relative px-5 pb-24 pt-8 text-white" style={{ background: "hsl(var(--brand))" }}>
-        <ThemeToggle className="absolute end-4 top-4 text-white hover:bg-white/10" />
-        <LocaleSwitcher className="absolute start-4 top-4 border-white/30 text-white" />
         <div className="mx-auto max-w-md">
           <p className="text-sm text-white/70">{t("الروضة الشريفة")}</p>
           <h1 className="text-3xl font-bold">{t("أنشئ حسابك")}</h1>
@@ -148,5 +147,6 @@ export default function RegisterPage() {
         </p>
       </div>
     </main>
+    </>
   );
 }

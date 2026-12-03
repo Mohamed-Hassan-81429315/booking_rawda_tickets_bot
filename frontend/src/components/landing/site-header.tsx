@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Button } from "@/components/ui/button";
-import { SITE } from "@/lib/site";
 import { useLocale } from "@/lib/locale";
 import { useAuth } from "@/store/auth";
 
@@ -39,18 +38,15 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 shadow-sm backdrop-blur">
       <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href={`/${locale}`} className="flex items-center gap-2.5" aria-label={SITE.name}>
+        <Link href={`/${locale}`} className="flex items-center gap-2.5" aria-label={messages.siteName}>
           <Image src="/logo.png" alt="" width={40} height={40} className="h-10 w-10 rounded-full object-cover" />
-          <span className="leading-tight">
-            <span className="block text-base font-bold">{SITE.name}</span>
-            <span dir="ltr" className="block text-[11px] text-muted-foreground">{SITE.nameEn}</span>
-          </span>
+          <span className="text-base font-bold leading-tight">{messages.siteName}</span>
         </Link>
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label={messages.menu}>
           {authed ? appLinks.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={localizedHref(href)} aria-current={path === localizedHref(href) ? "page" : undefined}
-              className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors ${path === href ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
+              className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors ${path === localizedHref(href) ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
               <Icon className="h-4 w-4" aria-hidden />{label}
             </Link>
           )) : publicLinks.map((l) => (
@@ -81,7 +77,7 @@ export function SiteHeader() {
         <nav id="mobile-nav" className="border-t border-border bg-card px-4 py-3 lg:hidden" aria-label={messages.menu}>
           {authed ? appLinks.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={localizedHref(href)} onClick={closeMenu} aria-current={path === localizedHref(href) ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-md px-3 py-3 text-sm ${path === href ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>
+              className={`flex items-center gap-3 rounded-md px-3 py-3 text-sm ${path === localizedHref(href) ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>
               <Icon className="h-4 w-4" aria-hidden />{label}
             </Link>
           )) : publicLinks.map((l) => (

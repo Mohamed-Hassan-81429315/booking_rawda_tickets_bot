@@ -4,10 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BrandPanel } from "@/components/brand-panel";
 import { ErrorText } from "@/components/error-text";
+import { SiteHeader } from "@/components/landing/site-header";
 import { PasswordInput } from "@/components/password-input";
 import { SubmitButton } from "@/components/submit-button";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useRedirectIfAuthed } from "@/hooks/use-auth-redirect";
@@ -48,11 +47,11 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-screen lg:grid-cols-2">
+    <>
+    <SiteHeader />
+    <main className="grid min-h-[calc(100vh-4.5rem)] lg:grid-cols-2">
       <BrandPanel title={t("مواعيد الروضة الشريفة، في مكان واحد.")} text={t("تابع المواعيد المتاحة لحظة بلحظة، واحجز، واحتفظ برمز QR لتصريحك.")} />
       <section className="relative flex items-center justify-center px-5 py-10">
-        <ThemeToggle className="absolute end-4 top-4" />
-        <LocaleSwitcher className="absolute start-4 top-4" />
         <div className="animate-fade-up w-full max-w-sm">
           <h1 className="mb-1 text-3xl font-bold">{t("أهلًا بعودتك")}</h1>
           <p className="mb-8 text-muted-foreground">{t("سجّل الدخول لمتابعة مراقباتك وتصاريحك.")}</p>
@@ -84,5 +83,6 @@ export default function LoginPage() {
         </div>
       </section>
     </main>
+    </>
   );
 }
