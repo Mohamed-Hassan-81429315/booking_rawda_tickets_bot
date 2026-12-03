@@ -1,5 +1,5 @@
 "use client";
-import { LayoutDashboard, LogOut, Menu, QrCode, CalendarSearch, UserRound, X } from "lucide-react";
+import { Info, LayoutDashboard, LogOut, Menu, QrCode, CalendarSearch, UserRound, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -27,6 +27,7 @@ export function SiteHeader() {
     { href: "/", label: messages.home, isPage: true },
     { href: "#features", label: messages.services },
     { href: "#how", label: messages.how },
+    { href: "/about", label: t("من نحن"), isPage: true },
     { href: "/login", label: messages.availability, isPage: true },
   ];
   const appLinks = [
@@ -34,6 +35,7 @@ export function SiteHeader() {
     { href: "/watches", label: messages.monitoring, icon: CalendarSearch },
     { href: "/permits", label: messages.permits, icon: QrCode },
     { href: "/accounts", label: messages.accounts, icon: UserRound },
+    { href: "/about", label: t("من نحن"), icon: Info },
   ];
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 shadow-sm backdrop-blur">

@@ -1,9 +1,9 @@
 "use client";
+import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ErrorText } from "@/components/error-text";
 import { Button } from "@/components/ui/button";
-import { NotificationsPanel } from "@/components/notifications-panel";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +22,7 @@ export default function DashboardPage() {
   const [from, setFrom] = useState(todayISO(1));
   const [to, setTo] = useState(todayISO(7));
   const [visitors, setVisitors] = useState(1);
+  const [pendingSlotId, setPendingSlotId] = useState<string | null>(null);
   const [focusTarget, setFocusTarget] = useState<{ date: string; period: string } | null>(null);
   const [spotlightSlot, setSpotlightSlot] = useState<string | null>(null);
   const focusedTarget = `${focusTarget?.date ?? ""}|${focusTarget?.period ?? ""}`;
@@ -73,7 +74,7 @@ export default function DashboardPage() {
   }, [spotlightSlot]);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+    <div className="mx-auto max-w-5xl">
       <section className="space-y-4">
         <h1 id="available-slots" className="scroll-mt-24 text-2xl font-bold">{t("المواعيد المتاحة الآن")}</h1>
         {active.length === 0 ? (
@@ -105,7 +106,24 @@ export default function DashboardPage() {
                     className={`flex items-center justify-between gap-3 rounded-lg p-4 transition-all duration-500 ${spotlightSlot === `${s.date}|${s.period}` ? "bg-primary/10 ring-4 ring-primary shadow-[0_0_30px_rgba(20,64,58,0.4)]" : ""}`}
                   >
                     <div><p className="font-medium">{fmtDate(s.date, locale)}</p><p className="text-sm text-muted-foreground">{t(PERIOD_AR[s.period] ?? s.period)} · {t("المتبقي")} {s.capacity_left.toLocaleString(locale)}</p></div>
-                    <Button size="sm" disabled={book.isPending} onClick={() => accountId && book.mutate({ account_id: accountId, slot_id: s.id, date: s.date, period: s.period, visitors })}>{t("احجز")}</Button>
+                    <Button
+                      size="sm"
+                      disabled={book.isPending || accountId === null}
+                      aria-busy={book.isPending && pendingSlotId === s.id}
+                      className={book.isPending && pendingSlotId !== s.id ? "disabled:opacity-100" : ""}
+                      onClick={() => {
+                        if (!accountId) return;
+                        setPendingSlotId(s.id);
+                        book.mutate(
+                          { account_id: accountId, slot_id: s.id, date: s.date, period: s.period, visitors },
+                          { onSettled: () => setPendingSlotId(null) },
+                        );
+                      }}
+                    >
+                      {book.isPending && pendingSlotId === s.id ? (
+                        <><Loader2 className="h-4 w-4 animate-spin" aria-hidden />{t("جارٍ الحجز…")}</>
+                      ) : t("احجز")}
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -120,9 +138,6 @@ export default function DashboardPage() {
         )}
       </section>
 
-      <aside>
-        <NotificationsPanel />
-      </aside>
     </div>
   );
 }
