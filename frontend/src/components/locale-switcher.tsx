@@ -18,7 +18,7 @@ export function LocaleSwitcher({ className = "" }: { className?: string }) {
           if (nextLocale) setLocale(nextLocale);
         }}
         aria-label={messages.language}
-        className="max-w-[8rem] cursor-pointer bg-transparent text-foreground outline-none"
+        className="max-w-[5rem] cursor-pointer bg-transparent text-foreground outline-none sm:max-w-[8rem]"
       >
         {LOCALES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
       </select>

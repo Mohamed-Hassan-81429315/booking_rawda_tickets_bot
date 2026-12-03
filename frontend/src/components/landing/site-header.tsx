@@ -36,7 +36,7 @@ export function SiteHeader() {
   ];
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 shadow-sm backdrop-blur">
-      <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
         <Link href={`/${locale}`} className="flex items-center gap-2.5" aria-label={messages.siteName}>
           <Image src="/logo.png" alt="" width={40} height={40} className="h-10 w-10 rounded-full object-cover" />
           <span className="text-base font-bold leading-tight">{messages.siteName}</span>
