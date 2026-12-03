@@ -10,11 +10,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAccounts, useCreateAccount, useDeleteAccount, useStartLogin, useVerifyLogin } from "@/hooks/use-api";
 import type { Account } from "@/lib/types";
+import { useLocale } from "@/lib/locale";
 
 const STATUS = { active: ["good", "الجلسة فعّالة"], pending: ["warn", "بانتظار التحقق"], expired: ["bad", "انتهت الجلسة"] } as const;
 const normalizeAccountLabel = (label: string) => label.trim().replace(/\s+/g, " ").toLowerCase();
 
 function AccountRow({ acc, prefillCode }: { acc: Account; prefillCode?: string }) {
+  const { t } = useLocale();
   const start = useStartLogin();
   const verify = useVerifyLogin();
   const del = useDeleteAccount();
@@ -28,7 +30,7 @@ function AccountRow({ acc, prefillCode }: { acc: Account; prefillCode?: string }
       setOtp(prefillCode);
     }
   }, [prefillCode]);
-  const [tone, label] = STATUS[acc.status];
+  const [tone, statusLabel] = STATUS[acc.status];
 
   return (
     <Card>
@@ -38,31 +40,31 @@ function AccountRow({ acc, prefillCode }: { acc: Account; prefillCode?: string }
             <p className="font-semibold">{acc.label}</p>
             <p dir="ltr" className="text-start text-sm text-muted-foreground">{acc.identifier}</p>
           </div>
-          <Badge tone={tone}>{label}</Badge>
+          <Badge tone={tone}>{t(statusLabel)}</Badge>
         </div>
         {sent ? (
           <>
-          <p role="status" className="text-sm text-muted-foreground">أُرسل رمز التحقق إلى بريد صاحب الحساب. ينتهي خلال 5 دقائق ويُستخدم مرة واحدة.</p>
+          <p role="status" className="text-sm text-muted-foreground">{t("أُرسل رمز التحقق إلى بريد صاحب الحساب. ينتهي خلال 5 دقائق ويُستخدم مرة واحدة.")}</p>
           <form className="flex flex-wrap items-start gap-2" onSubmit={(e) => { e.preventDefault(); verify.mutate({ id: acc.id, otp }, { onSuccess: () => { setSent(false); setOtp(""); } }); }}>
-            <Input className="min-w-[150px] flex-1" dir="ltr" inputMode="numeric" autoComplete="one-time-code" placeholder="رمز التحقق" aria-label="رمز التحقق" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} required minLength={4} maxLength={10} />
+            <Input className="min-w-[150px] flex-1" dir="ltr" inputMode="numeric" autoComplete="one-time-code" placeholder={t("رمز التحقق")} aria-label={t("رمز التحقق")} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} required minLength={4} maxLength={10} />
             <CopyCodeButton code={otp} />
-            <Button type="submit" disabled={verify.isPending}>تأكيد</Button>
+            <Button type="submit" disabled={verify.isPending}>{t("تأكيد")}</Button>
           </form>
           </>
         ) : (
           <div className="flex gap-2">
             <Button variant="outline" size="sm" disabled={start.isPending} onClick={() => start.mutate(acc.id, { onSuccess: () => setSent(true) })}>
-              {acc.status === "active" ? "تجديد الجلسة" : "إرسال رمز التحقق"}
+              {acc.status === "active" ? t("تجديد الجلسة") : t("إرسال رمز التحقق")}
             </Button>
-            <Button variant="ghost" size="sm" disabled={del.isPending} onClick={() => setConfirmDelete(true)}>حذف</Button>
+            <Button variant="ghost" size="sm" disabled={del.isPending} onClick={() => setConfirmDelete(true)}>{t("حذف")}</Button>
           </div>
         )}
         <ErrorText error={start.error ?? verify.error ?? del.error} />
         <ConfirmDialog
           open={confirmDelete}
-          title={`حذف الحساب «${acc.label}»؟`}
-          description="سيُحذف الحساب مع كل المراقبات والتصاريح المرتبطة به. لا يمكن التراجع عن ذلك."
-          confirmLabel="حذف الحساب"
+          title={`${t("حذف الحساب")} «${acc.label}»؟`}
+          description={t("سيُحذف الحساب مع كل المراقبات والتصاريح المرتبطة به. لا يمكن التراجع عن ذلك.")}
+          confirmLabel={t("حذف الحساب")}
           busy={del.isPending}
           onCancel={() => setConfirmDelete(false)}
           onConfirm={() => del.mutate(acc.id, { onSettled: () => setConfirmDelete(false) })}
@@ -73,6 +75,7 @@ function AccountRow({ acc, prefillCode }: { acc: Account; prefillCode?: string }
 }
 
 export default function AccountsPage() {
+  const { t } = useLocale();
   const { data = [], isLoading } = useAccounts();
   const create = useCreateAccount();
   const [prefill, setPrefill] = useState<{ account: number; code: string } | null>(null);
@@ -99,10 +102,10 @@ export default function AccountsPage() {
     if (hasDuplicateLabel || hasDuplicateIdentifier) {
       setDuplicateError(
         hasDuplicateLabel && hasDuplicateIdentifier
-          ? "هذا الحساب موجود بالفعل بهذا الاسم والبريد. استخدم اسمًا أو بريدًا إلكترونيًا مختلفًا."
+          ? t("هذا الحساب موجود بالفعل بهذا الاسم والبريد. استخدم اسمًا أو بريدًا إلكترونيًا مختلفًا.")
           : hasDuplicateLabel
-            ? "هذا الحساب موجود بالفعل بهذا الاسم. استخدم اسمًا مختلفًا."
-            : "هذا البريد الإلكتروني مستخدم بالفعل. استخدم بريدًا إلكترونيًا مختلفًا.",
+            ? t("هذا الحساب موجود بالفعل بهذا الاسم. استخدم اسمًا مختلفًا.")
+            : t("هذا البريد الإلكتروني مستخدم بالفعل. استخدم بريدًا إلكترونيًا مختلفًا."),
       );
       return;
     }
@@ -115,22 +118,22 @@ export default function AccountsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">حسابات نسك</h1>
+      <h1 className="text-2xl font-bold">{t("حسابات نسك")}</h1>
       <p className="max-w-prose text-sm text-muted-foreground">
-        نحفظ معرّف الحساب وجلسة مشفّرة فقط. يصل رمز التحقق إلى بريد صاحب الحساب ويُدخله بنفسه؛ لا نخزّنه ولا نتجاوزه.
+        {t("نحفظ معرّف الحساب وجلسة مشفّرة فقط. يصل رمز التحقق إلى بريد صاحب الحساب ويُدخله بنفسه؛ لا نخزّنه ولا نتجاوزه.")}
       </p>
       <Card>
-        <CardHeader><CardTitle>إضافة حساب</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t("إضافة حساب")}</CardTitle></CardHeader>
         <CardContent>
           <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={submitAccount}>
-            <div className="space-y-1.5"><Label htmlFor="label">اسم الحساب</Label><Input id="label" required maxLength={100} value={label} onChange={(e) => { setLabel(e.target.value); setDuplicateError(null); }} /></div>
-            <div className="space-y-1.5"><Label htmlFor="ident">البريد الإلكتروني في نسك</Label><Input id="ident" type="email" dir="ltr" autoComplete="email" inputMode="email" required maxLength={255} value={identifier} onChange={(e) => { setIdentifier(e.target.value); setDuplicateError(null); }} /></div>
-            <Button disabled={create.isPending}>إضافة</Button>
+            <div className="space-y-1.5"><Label htmlFor="label">{t("اسم الحساب")}</Label><Input id="label" required maxLength={100} value={label} onChange={(e) => { setLabel(e.target.value); setDuplicateError(null); }} /></div>
+            <div className="space-y-1.5"><Label htmlFor="ident">{t("البريد الإلكتروني في نسك")}</Label><Input id="ident" type="email" dir="ltr" autoComplete="email" inputMode="email" required maxLength={255} value={identifier} onChange={(e) => { setIdentifier(e.target.value); setDuplicateError(null); }} /></div>
+            <Button disabled={create.isPending}>{t("إضافة")}</Button>
           </form>
           <div className="mt-2"><ErrorText error={duplicateError ?? create.error} /></div>
         </CardContent>
       </Card>
-      {isLoading ? <p className="text-muted-foreground">جارٍ التحميل…</p> : data.length === 0 ? <p className="text-muted-foreground">لا توجد حسابات بعد. أضف حسابك الأول أعلاه.</p> : (
+      {isLoading ? <p className="text-muted-foreground">{t("جارٍ التحميل…")}</p> : data.length === 0 ? <p className="text-muted-foreground">{t("لا توجد حسابات بعد. أضف حسابك الأول أعلاه.")}</p> : (
         <div className="grid gap-3 sm:grid-cols-2">{data.map((a) => <AccountRow key={a.id} acc={a} prefillCode={prefill?.account === a.id ? prefill.code : undefined} />)}</div>
       )}
     </div>

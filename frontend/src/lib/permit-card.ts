@@ -17,7 +17,13 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-export async function buildPermitCardBlob(p: PermitCardData, name: string, qrUrl: string): Promise<Blob> {
+export async function buildPermitCardBlob(
+  p: PermitCardData,
+  name: string,
+  qrUrl: string,
+  locale = "ar",
+  t: (source: string) => string = (source) => source,
+): Promise<Blob> {
   const width = 720;
   const height = 960;
   const pixelRatio = 2;
@@ -34,17 +40,17 @@ export async function buildPermitCardBlob(p: PermitCardData, name: string, qrUrl
   context.fillStyle = "#14403a";
   context.fillRect(0, 0, width, 120);
   context.textAlign = "center";
-  context.direction = "rtl";
+  context.direction = ["ar", "ur", "ky"].includes(locale) ? "rtl" : "ltr";
   context.fillStyle = "#ffffff";
   context.font = `700 38px ${font}`;
-  context.fillText(p.source === "Nusk" ? "تصريح الروضة الشريفة" : "تصريح الروضة الشريفة", width / 2, 76);
+  context.fillText(t("تصريح الروضة الشريفة"), width / 2, 76);
   context.fillStyle = "#14403a";
   context.font = `700 44px ${font}`;
   context.fillText(name.toUpperCase(), width / 2, 200, width - 80);
   context.fillStyle = "#5b6b67";
   context.font = `500 28px ${font}`;
   context.fillText(
-    `${shortDate(p.slot_date)} · ${PERIOD_AR[p.slot_period] ?? p.slot_period} · ${p.visitors} زائر`,
+    `${shortDate(p.slot_date, locale)} · ${t(PERIOD_AR[p.slot_period] ?? p.slot_period)} · ${p.visitors.toLocaleString(locale)} ${t("زائر")}`,
     width / 2,
     252,
     width - 80,
@@ -56,7 +62,7 @@ export async function buildPermitCardBlob(p: PermitCardData, name: string, qrUrl
     context.fillRect(170, 272, 380, 40);
     context.fillStyle = "#684c12";
     context.font = `600 19px ${font}`;
-    context.fillText("تصريح تم إنشاؤه من نسك", width / 2, 299);
+    context.fillText(t("تصريح تم إنشاؤه من نسك"), width / 2, 299);
   }
 
   const qrImage = await loadImage(qrUrl);

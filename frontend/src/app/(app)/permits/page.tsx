@@ -7,16 +7,17 @@ import { useAccounts, usePermits, useQrBlob } from "@/hooks/use-api";
 import { buildPermitCardBlob } from "@/lib/permit-card";
 import type { Account, Permit } from "@/lib/types";
 import { PERIOD_AR, cn, shortDate } from "@/lib/utils";
+import { useLocale } from "@/lib/locale";
 
-function permitText(p: Permit, name: string) {
-  return `هذا هو تصريح ${name} يوم ${shortDate(p.slot_date)} ${PERIOD_AR[p.slot_period] ?? p.slot_period} لعدد ${p.visitors} زائر`;
+function permitText(p: Permit, name: string, locale: string, t: (source: string) => string) {
+  return `${t("هذا هو تصريح")} ${name} ${t("يوم")} ${shortDate(p.slot_date, locale)} ${t(PERIOD_AR[p.slot_period] ?? p.slot_period)} ${t("لعدد")} ${p.visitors.toLocaleString(locale)} ${t("زائر")}`;
 }
 
-async function downloadPermit(p: Permit, name: string, qrUrl: string | undefined) {
+async function downloadPermit(p: Permit, name: string, qrUrl: string | undefined, locale: string, t: (source: string) => string) {
   if (!qrUrl) return;
   let href = qrUrl, revoke = false;
   try {
-    href = URL.createObjectURL(await buildPermitCardBlob(p, name, qrUrl));
+    href = URL.createObjectURL(await buildPermitCardBlob(p, name, qrUrl, locale, t));
     revoke = true;
   } catch { /* fall back to the raw QR image */ }
   const a = document.createElement("a");
@@ -43,17 +44,18 @@ function FacebookIcon({ className }: { className?: string }) {
 }
 
 function ShareDialog({ p, name, qrUrl, onClose }: { p: Permit; name: string; qrUrl?: string; onClose: () => void }) {
+  const { t, locale } = useLocale();
   const [note, setNote] = useState("");
   const [blob, setBlob] = useState<Blob | null>(null);
   const canNative = typeof navigator !== "undefined" && typeof navigator.share === "function";
-  const text = permitText(p, name);
+  const text = permitText(p, name, locale, t);
   const enc = encodeURIComponent(text);
 
   useEffect(() => {
     let alive = true;
-    if (qrUrl) buildPermitCardBlob(p, name, qrUrl).then((b) => alive && setBlob(b)).catch(() => {});
+    if (qrUrl) buildPermitCardBlob(p, name, qrUrl, locale, t).then((b) => alive && setBlob(b)).catch(() => {});
     return () => { alive = false; };
-  }, [p, name, qrUrl]);
+  }, [p, name, qrUrl, locale, t]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
@@ -66,8 +68,8 @@ function ShareDialog({ p, name, qrUrl, onClose }: { p: Permit; name: string; qrU
   const shareNative = async () => {
     const f = file();
     try {
-      if (f && navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: "تصريح الروضة", text });
-      else await navigator.share({ title: "تصريح الروضة", text });
+      if (f && navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: t("تصريح الروضة"), text });
+      else await navigator.share({ title: t("تصريح الروضة"), text });
       onClose();
     } catch { /* user cancelled */ }
   };
@@ -78,7 +80,7 @@ function ShareDialog({ p, name, qrUrl, onClose }: { p: Permit; name: string; qrU
     // Preferred: attach the image itself (works where the browser can share files, e.g. phones, Chrome/Edge on Windows).
     const f = file();
     if (f && typeof navigator.canShare === "function" && navigator.canShare({ files: [f] })) {
-      navigator.share({ files: [f], title: "تصريح الروضة", text }).then(onClose, () => { /* cancelled */ });
+      navigator.share({ files: [f], title: t("تصريح الروضة"), text }).then(onClose, () => { /* cancelled */ });
       return;
     }
     const copying = blob && "ClipboardItem" in window
@@ -87,12 +89,12 @@ function ShareDialog({ p, name, qrUrl, onClose }: { p: Permit; name: string; qrU
     if (sameTab) window.location.href = url; else window.open(url, "_blank", "noopener,noreferrer");
     copying.then(async (ok) => {
       const insecure = typeof window !== "undefined" && !window.isSecureContext;
-      if (ok) setNote("تم نسخ صورة التصريح. الصقها (Ctrl+V) في المحادثة ثم أرسلها.");
+      if (ok) setNote(t("تم نسخ صورة التصريح. الصقها (Ctrl+V) في المحادثة ثم أرسلها."));
       else if (qrUrl) {
-        await downloadPermit(p, name, qrUrl);
+        await downloadPermit(p, name, qrUrl, locale, t);
         setNote(insecure
-          ? "تم تنزيل صورة التصريح لأن المتصفح يمنع إرفاق الصور على اتصال غير آمن (http). أرفقها يدويًا من المعرض، أو افتح الموقع عبر https لتُرفق تلقائيًا."
-          : "تم تنزيل صورة التصريح. أرفقها في المحادثة.");
+          ? t("تم تنزيل صورة التصريح لأن المتصفح يمنع إرفاق الصور على اتصال غير آمن (http). أرفقها يدويًا من المعرض، أو افتح الموقع عبر https لتُرفق تلقائيًا.")
+          : t("تم تنزيل صورة التصريح. أرفقها في المحادثة."));
       }
     });
   };
@@ -102,26 +104,26 @@ function ShareDialog({ p, name, qrUrl, onClose }: { p: Permit; name: string; qrU
     { label: "تيليجرام", icon: <Send className="h-6 w-6" />, color: "bg-[#229ED9]", run: () => viaApp(`https://t.me/share/url?url=${encodeURIComponent(p.reference)}&text=${enc}`) },
     { label: "فيسبوك", icon: <FacebookIcon className="h-6 w-6" />, color: "bg-[#1877F2]", run: () => viaApp(`https://www.facebook.com/sharer/sharer.php?quote=${enc}&u=${encodeURIComponent(typeof location !== "undefined" ? location.origin : "")}`) },
     { label: "إكس", icon: <XIcon className="h-5 w-5" />, color: "bg-black", run: () => viaApp(`https://twitter.com/intent/tweet?text=${enc}`) },
-    { label: "البريد", icon: <Mail className="h-6 w-6" />, color: "bg-slate-600", run: () => viaApp(`mailto:?subject=${encodeURIComponent("تصريح الروضة")}&body=${enc}`, true) },
+    { label: "البريد", icon: <Mail className="h-6 w-6" />, color: "bg-slate-600", run: () => viaApp(`mailto:?subject=${encodeURIComponent(t("تصريح الروضة"))}&body=${enc}`, true) },
     { label: "رسالة SMS", icon: <MessageSquare className="h-6 w-6" />, color: "bg-emerald-600", run: () => viaApp(`sms:?&body=${enc}`, true) },
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-5" onClick={onClose} role="dialog" aria-modal="true" aria-label="مشاركة التصريح">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-5" onClick={onClose} role="dialog" aria-modal="true" aria-label={t("مشاركة التصريح")}>
       <div className="relative w-full max-w-sm rounded-t-2xl bg-card p-5 shadow-lg sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
-        <button type="button" onClick={onClose} aria-label="إغلاق" className="absolute end-3 top-3 rounded-md p-1 text-muted-foreground hover:bg-muted"><X className="h-5 w-5" /></button>
-        <h2 className="text-base font-bold">مشاركة التصريح</h2>
+        <button type="button" onClick={onClose} aria-label={t("إغلاق")} className="absolute end-3 top-3 rounded-md p-1 text-muted-foreground hover:bg-muted"><X className="h-5 w-5" /></button>
+        <h2 className="text-base font-bold">{t("مشاركة التصريح")}</h2>
         <p dir="auto" className="mt-1 text-xs leading-relaxed text-muted-foreground">{text}</p>
         {canNative && (
           <button type="button" disabled={!blob} onClick={shareNative} className="mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-[hsl(var(--brand))] py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50">
-            <Share2 className="h-4 w-4" aria-hidden /> مشاركة صورة التصريح
+            <Share2 className="h-4 w-4" aria-hidden /> {t("مشاركة صورة التصريح")}
           </button>
         )}
         <div className="mt-5 grid grid-cols-3 gap-4">
-          {targets.map((t) => (
-            <button key={t.label} type="button" disabled={!blob} onClick={t.run} className="flex flex-col items-center gap-2 text-xs font-medium disabled:opacity-50">
-              <span className={cn("grid h-12 w-12 place-items-center rounded-full text-white transition-transform hover:scale-105", t.color)}>{t.icon}</span>
-              {t.label}
+          {targets.map((target) => (
+            <button key={target.label} type="button" disabled={!blob} onClick={target.run} className="flex flex-col items-center gap-2 text-xs font-medium disabled:opacity-50">
+              <span className={cn("grid h-12 w-12 place-items-center rounded-full text-white transition-transform hover:scale-105", target.color)}>{target.icon}</span>
+              {t(target.label)}
             </button>
           ))}
         </div>
@@ -132,21 +134,22 @@ function ShareDialog({ p, name, qrUrl, onClose }: { p: Permit; name: string; qrU
 }
 
 function CardDialog({ p, name, qrUrl, onClose }: { p: Permit; name: string; qrUrl?: string; onClose: () => void }) {
+  const { t, locale } = useLocale();
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-5" onClick={onClose} role="dialog" aria-modal="true" aria-label="بطاقة التصريح">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-5" onClick={onClose} role="dialog" aria-modal="true" aria-label={t("بطاقة التصريح")}>
       <div className="relative w-full max-w-sm rounded-xl bg-card p-6 text-center shadow-lg" onClick={(e) => e.stopPropagation()}>
-        <button type="button" onClick={onClose} aria-label="إغلاق" className="absolute end-3 top-3 rounded-md p-1 text-muted-foreground hover:bg-muted"><X className="h-5 w-5" /></button>
+        <button type="button" onClick={onClose} aria-label={t("إغلاق")} className="absolute end-3 top-3 rounded-md p-1 text-muted-foreground hover:bg-muted"><X className="h-5 w-5" /></button>
         <h2 dir="auto" className="text-xl font-bold uppercase tracking-wide">{name}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{shortDate(p.slot_date)} · {PERIOD_AR[p.slot_period] ?? p.slot_period}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{shortDate(p.slot_date, locale)} · {t(PERIOD_AR[p.slot_period] ?? p.slot_period)}</p>
         {qrUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={qrUrl} alt={`رمز QR للتصريح ${p.reference}`} className="mx-auto mt-4 h-60 w-60 rounded-lg bg-white p-3" />
-        ) : <p className="mt-6 text-sm text-muted-foreground">لا يوجد رمز</p>}
+          <img src={qrUrl} alt={`${t("رمز QR للتصريح")} ${p.reference}`} className="mx-auto mt-4 h-60 w-60 rounded-lg bg-white p-3" />
+        ) : <p className="mt-6 text-sm text-muted-foreground">{t("لا يوجد رمز")}</p>}
         <p dir="ltr" className="mt-3 font-mono text-sm text-muted-foreground">{p.reference}</p>
       </div>
     </div>
@@ -154,6 +157,7 @@ function CardDialog({ p, name, qrUrl, onClose }: { p: Permit; name: string; qrUr
 }
 
 function Ticket({ p, account }: { p: Permit; account?: Account }) {
+  const { t, locale } = useLocale();
   const qr = useQrBlob(p.id, p.has_qr);
   const [open, setOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -166,35 +170,35 @@ function Ticket({ p, account }: { p: Permit; account?: Account }) {
           <div className="flex items-center justify-between gap-2">
             <h2 dir="auto" className="truncate text-base font-bold uppercase tracking-wide">{name}</h2>
             <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium", ok ? "bg-primary/10 text-primary" : "bg-accent text-accent-foreground")}>
-              {ok ? "تصريح نشط" : "يحتاج مراجعة"}
+              {ok ? t("تصريح نشط") : t("يحتاج مراجعة")}
             </span>
           </div>
           {account?.identifier && <p dir="ltr" className="truncate text-start text-xs text-muted-foreground">{account.identifier}</p>}
-          <p className="text-xs text-muted-foreground">التاريخ: {shortDate(p.slot_date)}</p>
+          <p className="text-xs text-muted-foreground">{t("التاريخ:")} {shortDate(p.slot_date, locale)}</p>
           <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-            وقت الحضور:
-            <span className="rounded-md bg-rose-100 px-2 py-0.5 font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">{PERIOD_AR[p.slot_period] ?? p.slot_period}</span>
-            <span>· {p.visitors} زائر</span>
+            {t("وقت الحضور:")}
+            <span className="rounded-md bg-rose-100 px-2 py-0.5 font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">{t(PERIOD_AR[p.slot_period] ?? p.slot_period)}</span>
+            <span>· {p.visitors.toLocaleString(locale)} {t("زائر")}</span>
           </p>
-          {!ok && <p className="text-xs text-destructive">لم نتمكن من قراءة رمز QR تلقائيًا. تحقق من التصريح داخل نسك.</p>}
+          {!ok && <p className="text-xs text-destructive">{t("لم نتمكن من قراءة رمز QR تلقائيًا. تحقق من التصريح داخل نسك.")}</p>}
         </div>
         <div className="flex w-24 shrink-0 flex-col items-center gap-1.5">
           {qr.data ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={qr.data} alt={`رمز QR للتصريح ${p.reference}`} className="h-24 w-24 rounded-md border border-border bg-white p-1" />
+            <img src={qr.data} alt={`${t("رمز QR للتصريح")} ${p.reference}`} className="h-24 w-24 rounded-md border border-border bg-white p-1" />
           ) : (
-            <div className="grid h-24 w-24 place-items-center rounded-md border border-dashed border-border text-center text-[11px] text-muted-foreground">{p.has_qr ? "جارٍ التحميل…" : "لا يوجد رمز"}</div>
+            <div className="grid h-24 w-24 place-items-center rounded-md border border-dashed border-border text-center text-[11px] text-muted-foreground">{p.has_qr ? t("جارٍ التحميل…") : t("لا يوجد رمز")}</div>
           )}
           <p dir="ltr" className="max-w-full truncate font-mono text-[11px] text-muted-foreground">{p.reference}</p>
         </div>
       </div>
       <div className="grid grid-cols-3 gap-2 border-t border-border p-3">
-        <button type="button" onClick={() => setOpen(true)} className="rounded-md border border-border bg-card py-2.5 text-sm font-medium transition-colors hover:bg-muted">عرض البطاقة</button>
-        <button type="button" disabled={!qr.data} onClick={() => downloadPermit(p, name, qr.data)} className="flex items-center justify-center gap-2 rounded-md border border-border bg-card py-2.5 text-sm font-medium transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50">
-          <Download className="h-4 w-4" aria-hidden /> تنزيل
+        <button type="button" onClick={() => setOpen(true)} className="rounded-md border border-border bg-card py-2.5 text-sm font-medium transition-colors hover:bg-muted">{t("عرض البطاقة")}</button>
+        <button type="button" disabled={!qr.data} onClick={() => downloadPermit(p, name, qr.data, locale, t)} className="flex items-center justify-center gap-2 rounded-md border border-border bg-card py-2.5 text-sm font-medium transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50">
+          <Download className="h-4 w-4" aria-hidden /> {t("تنزيل")}
         </button>
         <button type="button" onClick={() => setShareOpen(true)} className="flex items-center justify-center gap-2 rounded-md bg-[hsl(var(--brand))] py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90">
-          <Share2 className="h-4 w-4" aria-hidden /> مشاركة
+          <Share2 className="h-4 w-4" aria-hidden /> {t("مشاركة")}
         </button>
       </div>
       {open && <CardDialog p={p} name={name} qrUrl={qr.data} onClose={() => setOpen(false)} />}
@@ -204,20 +208,21 @@ function Ticket({ p, account }: { p: Permit; account?: Account }) {
 }
 
 export default function PermitsPage() {
+  const { t } = useLocale();
   const { data = [], isLoading, isError, error, refetch, isFetching } = usePermits();
   const { data: accounts = [] } = useAccounts();
   const byId = new Map(accounts.map((a) => [a.id, a]));
   return (
     <div className="mx-auto max-w-xl space-y-5">
-      <h1 className="text-2xl font-bold">التصاريح</h1>
-      {isLoading ? <p className="text-muted-foreground">جارٍ التحميل…</p> : isError ? (
+      <h1 className="text-2xl font-bold">{t("التصاريح")}</h1>
+      {isLoading ? <p className="text-muted-foreground">{t("جارٍ التحميل…")}</p> : isError ? (
         <div className="space-y-3 rounded-lg border border-border bg-card p-4">
           <ErrorText error={error} />
           <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
-            {isFetching ? "جارٍ إعادة المحاولة…" : "إعادة المحاولة"}
+            {isFetching ? t("جارٍ إعادة المحاولة…") : t("إعادة المحاولة")}
           </Button>
         </div>
-      ) : data.length === 0 ? <p className="text-muted-foreground">لا توجد تصاريح بعد. ستظهر هنا فور إتمام أي حجز.</p> : (
+      ) : data.length === 0 ? <p className="text-muted-foreground">{t("لا توجد تصاريح بعد. ستظهر هنا فور إتمام أي حجز.")}</p> : (
         // dir="ltr" on the scroller puts its scrollbar on the right; content stays RTL
         <div dir="ltr" className="max-h-[calc(100vh-9rem)] overflow-y-auto pe-2 [scrollbar-width:thin]">
           <div dir="rtl" className="space-y-4">{data.map((p) => <Ticket key={p.id} p={p} account={byId.get(p.account_id)} />)}</div>

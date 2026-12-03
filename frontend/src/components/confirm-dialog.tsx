@@ -2,6 +2,7 @@
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/lib/locale";
 
 type Props = {
   open: boolean;
@@ -16,6 +17,7 @@ type Props = {
 
 /** Modal confirmation built on the native <dialog>: focus trap, Esc to close and screen-reader semantics come for free. */
 export function ConfirmDialog({ open, title, description, confirmLabel, cancelLabel = "إلغاء", busy, onConfirm, onCancel }: Props) {
+  const { t } = useLocale();
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -42,8 +44,8 @@ export function ConfirmDialog({ open, title, description, confirmLabel, cancelLa
           <h2 id="confirm-title" className="text-lg font-semibold">{title}</h2>
           <p id="confirm-desc" className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
           <div className="mt-6 flex justify-end gap-2">
-            <Button variant="outline" autoFocus disabled={busy} onClick={onCancel}>{cancelLabel}</Button>
-            <Button variant="destructive" disabled={busy} onClick={onConfirm}>{busy ? "جارٍ الحذف…" : confirmLabel}</Button>
+            <Button variant="outline" autoFocus disabled={busy} onClick={onCancel}>{t(cancelLabel)}</Button>
+            <Button variant="destructive" disabled={busy} onClick={onConfirm}>{busy ? t("جارٍ الحذف…") : t(confirmLabel)}</Button>
           </div>
         </div>
       )}

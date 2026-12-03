@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ApiError, publicApi } from "@/lib/api";
 import { buildPermitCardBlob, type PermitCardData } from "@/lib/permit-card";
+import { LocaleSwitcher } from "@/components/locale-switcher";
+import { useLocale } from "@/lib/locale";
 
 type PermitDownloadData = PermitCardData & {
   name: string;
@@ -23,6 +25,7 @@ function saveImage(blob: Blob, reference: string) {
 }
 
 export default function PermitDownloadPage() {
+  const { t, locale } = useLocale();
   const [image, setImage] = useState<Blob | null>(null);
   const [imageUrl, setImageUrl] = useState("");
   const [reference, setReference] = useState("");
@@ -46,6 +49,8 @@ export default function PermitDownloadPage() {
           permit,
           permit.name,
           `data:image/png;base64,${permit.qr_base64}`,
+          locale,
+          t,
         );
         if (!active) return;
         setReference(permit.reference);
@@ -82,15 +87,16 @@ export default function PermitDownloadPage() {
   return (
     <main className="min-h-screen bg-muted/40 px-4 py-10">
       <section className="mx-auto flex max-w-md flex-col items-center gap-5 rounded-xl border border-border bg-card p-6 text-center shadow-sm">
-        <h1 className="text-xl font-bold">تنزيل صورة التصريح</h1>
-        <p role="status" className="text-sm text-muted-foreground">{status}</p>
+        <div className="flex w-full justify-end"><LocaleSwitcher /></div>
+        <h1 className="text-xl font-bold">{t("تنزيل صورة التصريح")}</h1>
+        <p role="status" className="text-sm text-muted-foreground">{t(status)}</p>
         {imageUrl && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={imageUrl} alt="صورة التصريح" className="w-full rounded-md border border-border" />
+          <img src={imageUrl} alt={t("صورة التصريح")} className="w-full rounded-md border border-border" />
         )}
         {image && (
           <Button type="button" onClick={() => saveImage(image, reference)}>
-            تنزيل صورة التصريح
+            {t("تنزيل صورة التصريح")}
           </Button>
         )}
       </section>

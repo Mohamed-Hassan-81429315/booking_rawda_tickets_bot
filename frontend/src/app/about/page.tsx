@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/landing/site-header";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/lib/locale";
 
 export const metadata: Metadata = {
   title: "من نحن | الروضة الشريفة",
@@ -32,6 +33,7 @@ const STEPS = [
 ];
 
 export default function AboutPage() {
+  const { t, locale } = useLocale();
   return (
     <div className="min-h-screen">
       <SiteHeader />
@@ -40,16 +42,16 @@ export default function AboutPage() {
         <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-14 lg:grid-cols-[1.1fr_0.9fr] lg:py-20">
           <div className="animate-fade-up">
             <span className="mb-4 inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">
-              <LockKeyhole className="h-3.5 w-3.5" aria-hidden /> تكامل مع نسك عبر واجهة مصرّح بها
+              <LockKeyhole className="h-3.5 w-3.5" aria-hidden /> {t("تكامل مع نسك عبر واجهة مصرّح بها")}
             </span>
-            <h1 className="text-3xl font-bold leading-tight sm:text-4xl lg:text-5xl">نظام ويب لمراقبة مواعيد الروضة الشريفة وإدارة التصاريح</h1>
+            <h1 className="text-3xl font-bold leading-tight sm:text-4xl lg:text-5xl">{t("نظام ويب لمراقبة مواعيد الروضة الشريفة وإدارة التصاريح")}</h1>
             <p className="mt-5 max-w-xl text-base leading-8 text-muted-foreground">
-              منصة متكاملة تجمع واجهة ويب وواجهة برمجية ومهام خلفية، لتتابع المواعيد المتاحة لزيارة الروضة الشريفة، وتدير حسابات نسك، وتحفظ تصاريحك في مكان واحد.
-              ونحن ملتزمون بإجراءات الأمان: رمز التحقق يصل إلى صاحب الحساب ويُدخله بنفسه.
+              {t("منصة متكاملة تجمع واجهة ويب وواجهة برمجية ومهام خلفية، لتتابع المواعيد المتاحة لزيارة الروضة الشريفة، وتدير حسابات نسك، وتحفظ تصاريحك في مكان واحد.")}
+              {" "}{t("ونحن ملتزمون بإجراءات الأمان: رمز التحقق يصل إلى صاحب الحساب ويُدخله بنفسه.")}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild className="h-11 px-6"><Link href="/register">أنشئ حسابك مجانًا</Link></Button>
-              <Button asChild variant="outline" className="h-11 px-6"><Link href="/login">لدي حساب</Link></Button>
+              <Button asChild className="h-11 px-6"><Link href="/register">{t("أنشئ حسابك مجانًا")}</Link></Button>
+              <Button asChild variant="outline" className="h-11 px-6"><Link href="/login">{t("لدي حساب")}</Link></Button>
             </div>
           </div>
 
@@ -59,27 +61,27 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section aria-label="أرقام" className="border-y border-border bg-card">
+        <section aria-label={t("أرقام")} className="border-y border-border bg-card">
           <dl className="mx-auto grid max-w-6xl gap-px px-5 sm:grid-cols-3">
             {STATS.map((s) => (
               <div key={s.label} className="py-7 text-center">
-                <dt className="sr-only">{s.label}</dt>
-                <dd className="text-3xl font-bold text-primary">{s.value}</dd>
-                <dd className="mt-1 text-sm text-muted-foreground">{s.label}</dd>
+                <dt className="sr-only">{t(s.label)}</dt>
+                <dd className="text-3xl font-bold text-primary">{t(s.value)}</dd>
+                <dd className="mt-1 text-sm text-muted-foreground">{t(s.label)}</dd>
               </div>
             ))}
           </dl>
         </section>
 
         <section className="mx-auto max-w-6xl px-5 py-16" aria-labelledby="features">
-          <h2 id="features" className="text-2xl font-bold sm:text-3xl">كل ما تحتاجه لزيارة أيسر</h2>
-          <p className="mt-2 max-w-2xl text-muted-foreground">مزايا منفّذة وجاهزة للاستخدام، صُمّمت لتوفر عليك الوقت وتحفظ لك الأمان.</p>
+          <h2 id="features" className="text-2xl font-bold sm:text-3xl">{t("كل ما تحتاجه لزيارة أيسر")}</h2>
+          <p className="mt-2 max-w-2xl text-muted-foreground">{t("مزايا منفّذة وجاهزة للاستخدام، صُمّمت لتوفر عليك الوقت وتحفظ لك الأمان.")}</p>
           <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map(({ icon: Icon, title, text }) => (
               <li key={title} className="rounded-lg border border-border bg-card p-6 transition-colors hover:border-primary/40">
                 <span className="mb-4 grid h-11 w-11 place-items-center rounded-full bg-primary/10 text-primary"><Icon className="h-5 w-5" aria-hidden /></span>
-                <h3 className="text-lg font-semibold">{title}</h3>
-                <p className="mt-2 text-sm leading-7 text-muted-foreground">{text}</p>
+                <h3 className="text-lg font-semibold">{t(title)}</h3>
+                <p className="mt-2 text-sm leading-7 text-muted-foreground">{t(text)}</p>
               </li>
             ))}
           </ul>
@@ -87,13 +89,13 @@ export default function AboutPage() {
 
         <section className="border-y border-border bg-muted/50" aria-labelledby="how">
           <div className="mx-auto max-w-6xl px-5 py-16">
-            <h2 id="how" className="text-2xl font-bold sm:text-3xl">كيف تعمل المنصة؟</h2>
+            <h2 id="how" className="text-2xl font-bold sm:text-3xl">{t("كيف تعمل المنصة؟")}</h2>
             <ol className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map((s, i) => (
                 <li key={s.title} className="relative rounded-lg bg-card p-6">
-                  <span className="mb-3 grid h-9 w-9 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{(i + 1).toLocaleString("ar-EG")}</span>
-                  <h3 className="font-semibold">{s.title}</h3>
-                  <p className="mt-1.5 text-sm leading-7 text-muted-foreground">{s.text}</p>
+                  <span className="mb-3 grid h-9 w-9 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{(i + 1).toLocaleString(locale)}</span>
+                  <h3 className="font-semibold">{t(s.title)}</h3>
+                  <p className="mt-1.5 text-sm leading-7 text-muted-foreground">{t(s.text)}</p>
                 </li>
               ))}
             </ol>
@@ -104,24 +106,24 @@ export default function AboutPage() {
           <div className="grid gap-8 overflow-hidden rounded-lg p-8 text-white md:grid-cols-[auto_1fr] md:items-center md:p-12" style={{ background: "hsl(var(--brand))" }}>
             <span className="grid h-16 w-16 place-items-center rounded-full bg-white/10"><KeyRound className="h-7 w-7" aria-hidden /></span>
             <div>
-              <h2 id="security" className="text-2xl font-bold">الأمان أولًا، وبلا استثناء</h2>
+              <h2 id="security" className="text-2xl font-bold">{t("الأمان أولًا، وبلا استثناء")}</h2>
               <p className="mt-3 max-w-2xl leading-8 text-white/80">
-                رمز التحقق يصل إلى صاحب الحساب ويُدخله بنفسه، ولا نتجاوزه أو نخزّنه. لا نحتفظ بكلمة مرور نسك، بل بجلسة مشفّرة فقط، وكل بياناتك معزولة عن غيرك.
+                {t("رمز التحقق يصل إلى صاحب الحساب ويُدخله بنفسه، ولا نتجاوزه أو نخزّنه. لا نحتفظ بكلمة مرور نسك، بل بجلسة مشفّرة فقط، وكل بياناتك معزولة عن غيرك.")}
               </p>
             </div>
           </div>
         </section>
 
         <section className="mx-auto max-w-6xl px-5 pb-20 text-center">
-          <h2 className="text-2xl font-bold sm:text-3xl">جاهز لتبدأ؟</h2>
-          <p className="mx-auto mt-2 max-w-xl text-muted-foreground">أنشئ حسابك الآن واترك المتابعة لنا، وتفرّغ لتحضير زيارتك.</p>
-          <Button asChild className="mt-6 h-11 px-8"><Link href="/register">ابدأ الآن</Link></Button>
+          <h2 className="text-2xl font-bold sm:text-3xl">{t("جاهز لتبدأ؟")}</h2>
+          <p className="mx-auto mt-2 max-w-xl text-muted-foreground">{t("أنشئ حسابك الآن واترك المتابعة لنا، وتفرّغ لتحضير زيارتك.")}</p>
+          <Button asChild className="mt-6 h-11 px-8"><Link href="/register">{t("ابدأ الآن")}</Link></Button>
         </section>
       </main>
 
       <footer className="border-t border-border">
         <p className="mx-auto max-w-6xl px-5 py-6 text-xs leading-6 text-muted-foreground">
-          منصة مستقلة وغير تابعة لتطبيق نسك أو لأي جهة رسمية. الحجز الفعلي عبر نسك يتطلب واجهة تكامل مصرّح بها.
+          {t("منصة مستقلة وغير تابعة لتطبيق نسك أو لأي جهة رسمية. الحجز الفعلي عبر نسك يتطلب واجهة تكامل مصرّح بها.")}
         </p>
       </footer>
     </div>

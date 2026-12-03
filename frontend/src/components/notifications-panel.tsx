@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useNotifications, useReadAll, useReadMany } from "@/hooks/use-api";
 import type { Notification } from "@/lib/types";
 import { PERIOD_AR, cn, dayLabel, parseUtc, shortDate, timeAgo } from "@/lib/utils";
+import { useLocale } from "@/lib/locale";
 
 type SlotInfo = { date: string; period: string; capacity_left: number };
 type Item = {
@@ -71,16 +72,17 @@ const KIND = {
   error: { icon: CircleAlert, tone: "bg-destructive/10 text-destructive" },
 } as const;
 
-function titleOf(i: Item) {
+function titleOf(i: Item, locale: string, t: (source: string) => string) {
   switch (i.kind) {
-    case "slot_available": return i.total > 1 ? `${i.total.toLocaleString("ar-EG")} مواعيد متاحة` : "موعد متاح";
-    case "booked": return "تم الحجز بنجاح";
-    case "session_expired": return "انتهت جلسة الحساب";
-    default: return "تعذّر تنفيذ العملية";
+    case "slot_available": return i.total > 1 ? `${i.total.toLocaleString(locale)} ${t("مواعيد متاحة")}` : t("موعد متاح");
+    case "booked": return t("تم الحجز بنجاح");
+    case "session_expired": return t("انتهت جلسة الحساب");
+    default: return t("تعذّر تنفيذ العملية");
   }
 }
 
 function NotificationCard({ item, onRead }: { item: Item; onRead: (ids: number[]) => void }) {
+  const { t, locale } = useLocale();
   const [open, setOpen] = useState(false);
   const meta = KIND[item.kind as keyof typeof KIND] ?? KIND.error;
   const Icon = meta.icon;
@@ -95,9 +97,9 @@ function NotificationCard({ item, onRead }: { item: Item; onRead: (ids: number[]
       <span className={cn("mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full", meta.tone)}><Icon className="h-4 w-4" aria-hidden /></span>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
-          <p className={cn("text-sm", item.read ? "font-medium" : "font-semibold")}>{titleOf(item)}</p>
-          <time className="shrink-0 pt-0.5 text-xs text-muted-foreground" dateTime={item.created_at} title={parseUtc(item.created_at).toLocaleString("ar-EG")}>
-            {timeAgo(item.created_at)}
+          <p className={cn("text-sm", item.read ? "font-medium" : "font-semibold")}>{titleOf(item, locale, t)}</p>
+          <time className="shrink-0 pt-0.5 text-xs text-muted-foreground" dateTime={item.created_at} title={parseUtc(item.created_at).toLocaleString(locale)}>
+            {timeAgo(item.created_at, locale)}
           </time>
         </div>
 
@@ -106,17 +108,17 @@ function NotificationCard({ item, onRead }: { item: Item; onRead: (ids: number[]
             <ul className="mt-2 space-y-1.5">
               {shown.map((s) => (
                 <li key={`${s.date}|${s.period}`} className="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs">
-                  <span className="font-medium">{shortDate(s.date)}</span>
+                  <span className="font-medium">{shortDate(s.date, locale)}</span>
                   <span className="flex items-center gap-1.5 text-muted-foreground">
-                    <Badge tone="neutral">{PERIOD_AR[s.period] ?? s.period}</Badge>
-                    {s.capacity_left.toLocaleString("ar-EG")} مقاعد
+                    <Badge tone="neutral">{t(PERIOD_AR[s.period] ?? s.period)}</Badge>
+                    {s.capacity_left.toLocaleString(locale)} {t("مقاعد")}
                   </span>
                 </li>
               ))}
             </ul>
             {hidden > 0 && (
               <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(!open); }} className="mt-1.5 flex items-center gap-1 text-xs font-medium text-primary hover:underline">
-                {open ? "عرض أقل" : `عرض ${hidden.toLocaleString("ar-EG")} موعدًا آخر`}
+                {open ? t("عرض أقل") : `${t("عرض")} ${hidden.toLocaleString(locale)} ${t("موعدًا آخر")}`}
                 <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} aria-hidden />
               </button>
             )}
@@ -125,21 +127,22 @@ function NotificationCard({ item, onRead }: { item: Item; onRead: (ids: number[]
 
         {item.kind === "booked" && item.booking && (
           <p className="mt-1 text-sm text-muted-foreground">
-            {shortDate(item.booking.date)} · {PERIOD_AR[item.booking.period] ?? item.booking.period}
+            {shortDate(item.booking.date, locale)} · {t(PERIOD_AR[item.booking.period] ?? item.booking.period)}
             <span dir="ltr" className="mt-1 block text-start font-mono text-xs text-foreground">{item.booking.reference}</span>
           </p>
         )}
 
         {item.kind !== "slot_available" && !(item.kind === "booked" && item.booking) && (
-          <p className="mt-1 text-sm text-muted-foreground">{item.message}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t(item.message)}</p>
         )}
       </div>
-      {!item.read && <span className="absolute end-2 top-3 h-2 w-2 rounded-full bg-primary" aria-label="غير مقروء" />}
+      {!item.read && <span className="absolute end-2 top-3 h-2 w-2 rounded-full bg-primary" aria-label={t("غير مقروء")} />}
     </li>
   );
 }
 
 export function NotificationsPanel() {
+  const { t, locale } = useLocale();
   const { data, isLoading } = useNotifications();
   const readMany = useReadMany();
   const readAll = useReadAll();
@@ -152,31 +155,31 @@ export function NotificationsPanel() {
   const groups = useMemo(() => {
     const map = new Map<string, Item[]>();
     for (const i of visible) {
-      const k = dayLabel(i.created_at);
+      const k = dayLabel(i.created_at, locale);
       map.set(k, [...(map.get(k) ?? []), i]);
     }
     return [...map.entries()];
-  }, [visible]);
+  }, [visible, locale]);
 
   return (
     <Card>
       <CardHeader className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2">
-            <Bell className="h-4 w-4" aria-hidden /> الإشعارات
-            {unread > 0 && <Badge tone="warn">{unread.toLocaleString("ar-EG")}</Badge>}
+            <Bell className="h-4 w-4" aria-hidden /> {t("الإشعارات")}
+            {unread > 0 && <Badge tone="warn">{unread.toLocaleString(locale)}</Badge>}
           </CardTitle>
           {unread > 0 && (
             <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs" disabled={readAll.isPending} onClick={() => readAll.mutate()}>
-              <CheckCheck className="h-3.5 w-3.5" aria-hidden /> تحديد الكل كمقروء
+              <CheckCheck className="h-3.5 w-3.5" aria-hidden /> {t("تحديد الكل كمقروء")}
             </Button>
           )}
         </div>
-        <div className="flex gap-1 rounded-md bg-muted p-1 text-xs" role="tablist" aria-label="تصفية الإشعارات">
-          {[{ v: false, l: "الكل" }, { v: true, l: "غير المقروءة" }].map((t) => (
-            <button key={t.l} role="tab" aria-selected={onlyUnread === t.v} onClick={() => setOnlyUnread(t.v)}
-              className={cn("flex-1 rounded-sm py-1.5 font-medium transition-colors", onlyUnread === t.v ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground")}>
-              {t.l}
+        <div className="flex gap-1 rounded-md bg-muted p-1 text-xs" role="tablist" aria-label={t("تصفية الإشعارات")}>
+          {[{ v: false, l: "الكل" }, { v: true, l: "غير المقروءة" }].map((tab) => (
+            <button key={tab.l} role="tab" aria-selected={onlyUnread === tab.v} onClick={() => setOnlyUnread(tab.v)}
+              className={cn("flex-1 rounded-sm py-1.5 font-medium transition-colors", onlyUnread === tab.v ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+              {t(tab.l)}
             </button>
           ))}
         </div>
@@ -187,8 +190,8 @@ export function NotificationsPanel() {
         ) : groups.length === 0 ? (
           <div className="grid place-items-center gap-2 py-10 text-center">
             <span className="grid h-12 w-12 place-items-center rounded-full bg-muted text-muted-foreground"><BellOff className="h-5 w-5" aria-hidden /></span>
-            <p className="text-sm font-medium">{onlyUnread ? "لا توجد إشعارات غير مقروءة" : "لا توجد إشعارات بعد"}</p>
-            {!onlyUnread && <p className="max-w-[16rem] text-xs text-muted-foreground">أنشئ مراقبة من صفحة «المراقبة» وستصلك هنا تنبيهات المواعيد والتصاريح.</p>}
+            <p className="text-sm font-medium">{onlyUnread ? t("لا توجد إشعارات غير مقروءة") : t("لا توجد إشعارات بعد")}</p>
+            {!onlyUnread && <p className="max-w-[16rem] text-xs text-muted-foreground">{t("أنشئ مراقبة من صفحة «المراقبة» وستصلك هنا تنبيهات المواعيد والتصاريح.")}</p>}
           </div>
         ) : (
           <div className="max-h-[32rem] space-y-4 overflow-y-auto pe-1 [scrollbar-width:thin]">

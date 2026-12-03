@@ -9,8 +9,10 @@ import { Label } from "@/components/ui/label";
 import { useAccounts, useBook, useSlots } from "@/hooks/use-api";
 import { PERIOD_AR, fmtDate, todayISO } from "@/lib/utils";
 import Link from "next/link";
+import { useLocale } from "@/lib/locale";
 
 export default function DashboardPage() {
+  const { t, locale } = useLocale();
   const { data: accounts = [] } = useAccounts();
   const active = accounts.filter((a) => a.status === "active");
   const [accountId, setAccountId] = useState<number | null>(null);
@@ -29,41 +31,41 @@ export default function DashboardPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
       <section className="space-y-4">
-        <h1 className="text-2xl font-bold">المواعيد المتاحة الآن</h1>
+        <h1 className="text-2xl font-bold">{t("المواعيد المتاحة الآن")}</h1>
         {active.length === 0 ? (
-          <Card><CardContent className="pt-5 text-sm text-muted-foreground">لا يوجد حساب بجلسة فعّالة. فعّل حسابًا من صفحة «الحسابات» لعرض المواعيد.</CardContent></Card>
+          <Card><CardContent className="pt-5 text-sm text-muted-foreground">{t("لا يوجد حساب بجلسة فعّالة. فعّل حسابًا من صفحة «الحسابات» لعرض المواعيد.")}</CardContent></Card>
         ) : (
           <>
             <div className="grid gap-3 sm:grid-cols-4">
-              <div className="space-y-1.5 sm:col-span-1"><Label htmlFor="acc">الحساب</Label>
+              <div className="space-y-1.5 sm:col-span-1"><Label htmlFor="acc">{t("الحساب")}</Label>
                 <Select id="acc" value={accountId ?? ""} onChange={(e) => setAccountId(Number(e.target.value))}>{active.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</Select></div>
-              <div className="space-y-1.5"><Label htmlFor="from">من</Label><Input id="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-              <div className="space-y-1.5"><Label htmlFor="to">إلى</Label><Input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
-              <div className="space-y-1.5"><Label htmlFor="vis">عدد الزوار</Label><Input id="vis" type="number" min={1} max={10} value={visitors} onChange={(e) => setVisitors(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} /></div>
+              <div className="space-y-1.5"><Label htmlFor="from">{t("من")}</Label><Input id="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+              <div className="space-y-1.5"><Label htmlFor="to">{t("إلى")}</Label><Input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+              <div className="space-y-1.5"><Label htmlFor="vis">{t("عدد الزوار")}</Label><Input id="vis" type="number" min={1} max={10} value={visitors} onChange={(e) => setVisitors(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} /></div>
             </div>
             <div className="flex items-center justify-between gap-3">
               <Button variant="outline" size="sm" disabled={slots.isFetching} onClick={() => slots.refetch()}>
-                {slots.isFetching ? "جارٍ البحث…" : "ابحث الآن"}
+                {slots.isFetching ? t("جارٍ البحث…") : t("ابحث الآن")}
               </Button>
-              {slots.data && <p className="text-xs text-muted-foreground">آخر تحديث تلقائي كل ٥ ثوانٍ</p>}
+              {slots.data && <p className="text-xs text-muted-foreground">{t("آخر تحديث تلقائي كل ٥ ثوانٍ")}</p>}
             </div>
             <ErrorText error={slots.error ?? book.error} />
-            {slots.isFetching && !slots.data ? <p className="text-muted-foreground">جارٍ البحث…</p> : open.length === 0 ? (
-              <p className="text-muted-foreground">لا توجد مواعيد متاحة في هذه الفترة. أنشئ مراقبة لتُبلَّغ فور توفر موعد.</p>
+            {slots.isFetching && !slots.data ? <p className="text-muted-foreground">{t("جارٍ البحث…")}</p> : open.length === 0 ? (
+              <p className="text-muted-foreground">{t("لا توجد مواعيد متاحة في هذه الفترة. أنشئ مراقبة لتُبلَّغ فور توفر موعد.")}</p>
             ) : (
               <ul className="divide-y divide-border rounded-lg border border-border bg-card">
                 {open.map((s) => (
                   <li key={s.id} className="flex items-center justify-between gap-3 p-4">
-                    <div><p className="font-medium">{fmtDate(s.date)}</p><p className="text-sm text-muted-foreground">{PERIOD_AR[s.period] ?? s.period} · المتبقي {s.capacity_left}</p></div>
-                    <Button size="sm" disabled={book.isPending} onClick={() => accountId && book.mutate({ account_id: accountId, slot_id: s.id, date: s.date, period: s.period, visitors })}>احجز</Button>
+                    <div><p className="font-medium">{fmtDate(s.date, locale)}</p><p className="text-sm text-muted-foreground">{t(PERIOD_AR[s.period] ?? s.period)} · {t("المتبقي")} {s.capacity_left.toLocaleString(locale)}</p></div>
+                    <Button size="sm" disabled={book.isPending} onClick={() => accountId && book.mutate({ account_id: accountId, slot_id: s.id, date: s.date, period: s.period, visitors })}>{t("احجز")}</Button>
                   </li>
                 ))}
               </ul>
             )}
             {book.isSuccess && (
               <p role="status" className="flex items-center gap-2 text-sm text-primary">
-                تم الحجز بنجاح.
-                <Link className="font-semibold underline underline-offset-4" href="/permits">عرض التصريح ورمز QR</Link>
+                {t("تم الحجز بنجاح.")}
+                <Link className="font-semibold underline underline-offset-4" href="/permits">{t("عرض التصريح ورمز QR")}</Link>
               </p>
             )}
           </>

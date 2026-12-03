@@ -7,15 +7,18 @@ import { ErrorText } from "@/components/error-text";
 import { PasswordInput } from "@/components/password-input";
 import { SubmitButton } from "@/components/submit-button";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { LocaleSwitcher } from "@/components/locale-switcher";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useRedirectIfAuthed } from "@/hooks/use-auth-redirect";
 import { api } from "@/lib/api";
 import { EMAIL_RE } from "@/lib/password";
 import { useAuth } from "@/store/auth";
+import { useLocale } from "@/lib/locale";
 
 export default function LoginPage() {
   useRedirectIfAuthed();
+  const { t } = useLocale();
   const router = useRouter();
   const setToken = useAuth((s) => s.setToken);
   const [email, setEmail] = useState("");
@@ -46,36 +49,37 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-screen lg:grid-cols-2">
-      <BrandPanel title="مواعيد الروضة الشريفة، في مكان واحد." text="تابع المواعيد المتاحة لحظة بلحظة، واحجز، واحتفظ برمز QR لتصريحك." />
+      <BrandPanel title={t("مواعيد الروضة الشريفة، في مكان واحد.")} text={t("تابع المواعيد المتاحة لحظة بلحظة، واحجز، واحتفظ برمز QR لتصريحك.")} />
       <section className="relative flex items-center justify-center px-5 py-10">
         <ThemeToggle className="absolute end-4 top-4" />
+        <LocaleSwitcher className="absolute start-4 top-4" />
         <div className="animate-fade-up w-full max-w-sm">
-          <h1 className="mb-1 text-3xl font-bold">أهلًا بعودتك</h1>
-          <p className="mb-8 text-muted-foreground">سجّل الدخول لمتابعة مراقباتك وتصاريحك.</p>
+          <h1 className="mb-1 text-3xl font-bold">{t("أهلًا بعودتك")}</h1>
+          <p className="mb-8 text-muted-foreground">{t("سجّل الدخول لمتابعة مراقباتك وتصاريحك.")}</p>
           <form onSubmit={submit} noValidate onAnimationEnd={() => setShake(false)} className={`space-y-5 ${shake ? "animate-shake" : ""}`}>
             <div className="space-y-1.5">
-              <Label htmlFor="email">البريد الإلكتروني</Label>
+              <Label htmlFor="email">{t("البريد الإلكتروني")}</Label>
               <Input id="email" type="email" dir="ltr" className="text-start" autoComplete="email" required value={email}
                 aria-invalid={emailBad} aria-describedby={emailBad ? "email-err" : undefined}
                 onChange={(e) => setEmail(e.target.value)} onBlur={() => setTouched(true)} />
-              {emailBad && <p id="email-err" className="text-xs text-destructive">اكتب بريدًا صحيحًا، مثل name@example.com</p>}
+              {emailBad && <p id="email-err" className="text-xs text-destructive">{t("اكتب بريدًا صحيحًا، مثل name@example.com")}</p>}
             </div>
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password">كلمة المرور</Label>
-                <Link href="/forgot-password" className="text-xs font-medium text-primary underline-offset-4 hover:underline">نسيت كلمة المرور؟</Link>
+                <Label htmlFor="password">{t("كلمة المرور")}</Label>
+                <Link href="/forgot-password" className="text-xs font-medium text-primary underline-offset-4 hover:underline">{t("نسيت كلمة المرور؟")}</Link>
               </div>
               <PasswordInput id="password" autoComplete="current-password" required minLength={8} maxLength={72} value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
             <ErrorText error={error} />
-            <SubmitButton busy={busy} className="w-full">{busy ? "جارٍ الدخول…" : "تسجيل الدخول"}</SubmitButton>
+            <SubmitButton busy={busy} className="w-full">{busy ? t("جارٍ الدخول…") : t("تسجيل الدخول")}</SubmitButton>
           </form>
           <p className="mt-6 text-sm text-muted-foreground">
-            ليس لديك حساب؟{" "}
-            <Link href="/register" className="font-medium text-primary underline-offset-4 hover:underline">أنشئ حسابًا</Link>
+            {t("ليس لديك حساب؟")}{" "}
+            <Link href="/register" className="font-medium text-primary underline-offset-4 hover:underline">{t("أنشئ حسابًا")}</Link>
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
-            <Link href="/about" className="font-medium text-primary underline-offset-4 hover:underline">تعرّف على المنصة</Link>
+            <Link href="/about" className="font-medium text-primary underline-offset-4 hover:underline">{t("تعرّف على المنصة")}</Link>
           </p>
         </div>
       </section>
