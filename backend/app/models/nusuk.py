@@ -1,6 +1,18 @@
+
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Date, DateTime, ForeignKey, Index, LargeBinary, String, Text, text
+from sqlalchemy import (
+    JSON,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    LargeBinary,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, utcnow
@@ -12,27 +24,49 @@ class NusukAccount(Base):
 
     __tablename__ = "nusuk_accounts"
     __table_args__ = (
-        Index("uq_nusuk_accounts_user_label_ci", "user_id", text("lower(trim(label))"), unique=True),
-        Index("uq_nusuk_accounts_user_identifier_ci", "user_id", text("lower(identifier)"), unique=True),
+        Index(
+            "uq_nusuk_accounts_user_label_ci",
+            "user_id",
+            text("lower(trim(label))"),
+            unique=True,
+        ),
+        Index(
+            "uq_nusuk_accounts_user_identifier_ci",
+            "user_id",
+            text("lower(identifier)"),
+            unique=True,
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
     label: Mapped[str] = mapped_column(String(100))
     identifier: Mapped[str] = mapped_column(String(255))
-    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending|active|expired
-    pending_challenge: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="pending")
+    pending_challenge: Mapped[str | None] = mapped_column(
+        String(255), nullable=True
+    )
     session_enc: Mapped[str | None] = mapped_column(Text, nullable=True)
-    session_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    session_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
 
 
 class Watch(Base):
     __tablename__ = "watches"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    account_id: Mapped[int] = mapped_column(ForeignKey("nusuk_accounts.id", ondelete="CASCADE"))
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    account_id: Mapped[int] = mapped_column(
+        ForeignKey("nusuk_accounts.id", ondelete="CASCADE")
+    )
     date_from: Mapped[date] = mapped_column(Date)
     date_to: Mapped[date] = mapped_column(Date)
     period: Mapped[str] = mapped_column(String(20), default="any")
@@ -40,36 +74,78 @@ class Watch(Base):
     auto_book: Mapped[bool] = mapped_column(default=False)
     is_active: Mapped[bool] = mapped_column(default=True)
     notified_slot_ids: Mapped[list] = mapped_column(JSON, default=list)
-    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_checked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     last_error: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
 
 
 class Notification(Base):
     __tablename__ = "notifications"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    kind: Mapped[str] = mapped_column(String(30))  # slot_available|booked|session_expired|error
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(30))
     message: Mapped[str] = mapped_column(String(500))
     payload: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     is_read: Mapped[bool] = mapped_column(default=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
 
 
 class Permit(Base):
     __tablename__ = "permits"
+    __table_args__ = (
+        UniqueConstraint(
+            "test_qr_payload",
+            name="uq_permits_test_qr_payload",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    account_id: Mapped[int] = mapped_column(ForeignKey("nusuk_accounts.id", ondelete="CASCADE"))
-    watch_id: Mapped[int | None] = mapped_column(ForeignKey("watches.id", ondelete="SET NULL"), nullable=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    account_id: Mapped[int] = mapped_column(
+        ForeignKey("nusuk_accounts.id", ondelete="CASCADE")
+    )
+    watch_id: Mapped[int | None] = mapped_column(
+        ForeignKey("watches.id", ondelete="SET NULL"), nullable=True
+    )
+
     reference: Mapped[str] = mapped_column(String(100))
     slot_date: Mapped[date] = mapped_column(Date)
     slot_period: Mapped[str] = mapped_column(String(20))
     visitors: Mapped[int] = mapped_column(default=1)
-    status: Mapped[str] = mapped_column(String(20), default="confirmed")  # confirmed|needs_review
-    source: Mapped[str] = mapped_column(String(20), default="Nusuk_Rawda")  # which provider issued it: Nusuk_Rawda|official
-    qr_png: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
-    qr_text: Mapped[str | None] = mapped_column(Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    status: Mapped[str] = mapped_column(
+        String(20), default="confirmed"
+    )
+    source: Mapped[str] = mapped_column(
+        String(20), default="Nusuk_Rawda"
+    )
+
+    # Original provider-issued QR data. Never replace with random data.
+    qr_png: Mapped[bytes | None] = mapped_column(
+        LargeBinary, nullable=True
+    )
+    qr_text: Mapped[str | None] = mapped_column(
+        Text, nullable=True
+    )
+
+    # Test-only identifier for your own application sandbox.
+    # This is NOT a Nusuk-issued permit credential.
+    test_qr_payload: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )

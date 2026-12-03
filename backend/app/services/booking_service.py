@@ -1,3 +1,4 @@
+
 import logging
 from urllib.parse import quote
 
@@ -24,7 +25,11 @@ def apply_Nusk_reservations(db: Session, slots: list[Slot]) -> list[Slot]:
         return slots
 
     booked = db.execute(
-        select(Permit.slot_date, Permit.slot_period, func.sum(Permit.visitors))
+        select(
+            Permit.slot_date,
+            Permit.slot_period,
+            func.sum(Permit.visitors),
+        )
         .where(
             Permit.source == "Nusuk_Rawda",
             Permit.slot_date >= min(slot.date for slot in slots),
@@ -32,38 +37,78 @@ def apply_Nusk_reservations(db: Session, slots: list[Slot]) -> list[Slot]:
         )
         .group_by(Permit.slot_date, Permit.slot_period)
     ).all()
-    booked_by_slot = {(slot_date, period): int(visitors) for slot_date, period, visitors in booked}
+
+    booked_by_slot = {
+        (slot_date, period): int(visitors)
+        for slot_date, period, visitors in booked
+    }
+
     return [
         Slot(
             id=slot.id,
             date=slot.date,
             period=slot.period,
-            capacity_left=max(0, slot.capacity_left - booked_by_slot.get((slot.date, slot.period), 0)),
+            capacity_left=max(
+                0,
+                slot.capacity_left
+                - booked_by_slot.get((slot.date, slot.period), 0),
+            ),
         )
         for slot in slots
     ]
 
 
-def _send_booking_email(db: Session, permit: Permit, acc: NusukAccount, qr_png: bytes | None) -> None:
+def _send_booking_email(
+    db: Session,
+    permit: Permit,
+    acc: NusukAccount,
+    qr_png: bytes | None,
+) -> None:
     user = db.get(User, permit.user_id)
+
     if user is None:
-        raise RuntimeError(f"Permit {permit.id} has no associated user")
+        raise RuntimeError(
+            f"Permit {permit.id} has no associated user"
+        )
+
     if not mailer.smtp_configured():
-        log.error("booking confirmation email not sent for permit %s: SMTP is not configured", permit.id)
-        notify(db, user.id, "error", "تم الحجز، لكن لم يُرسل بريد التأكيد لأن خدمة البريد غير مُعدّة.")
+        log.error(
+            "Booking confirmation email not sent for permit %s: "
+            "SMTP is not configured",
+            permit.id,
+        )
+        notify(
+            db,
+            user.id,
+            "error",
+            "تم الحجز، لكن لم يُرسل بريد التأكيد لأن خدمة البريد غير مُعدّة.",
+        )
         db.commit()
         return
 
     settings = get_settings()
     download_url = None
-    if qr_png and (not settings.is_production or settings.api_public_url.startswith("https://")):
-        token = create_permit_qr_download_token(permit.id, user.id)
+
+    if qr_png and (
+        not settings.is_production
+        or settings.api_public_url.startswith("https://")
+    ):
+        token = create_permit_qr_download_token(
+            permit.id,
+            user.id,
+        )
+
         download_url = (
             f"{settings.api_public_url.rstrip('/')}/permits/download-image"
             f"?token={quote(token, safe='')}"
         )
+
     elif qr_png and settings.is_production:
-        log.warning("Permit download button omitted for permit %s: API_PUBLIC_URL must use HTTPS", permit.id)
+        log.warning(
+            "Permit download button omitted for permit %s: "
+            "API_PUBLIC_URL must use HTTPS",
+            permit.id,
+        )
 
     subject, body, html = booking_confirmation_email(
         name=user.full_name or user.email.split("@")[0],
@@ -75,22 +120,62 @@ def _send_booking_email(db: Session, permit: Permit, acc: NusukAccount, qr_png: 
         is_real=permit.source == "Nusuk_Rawda",
         download_url=download_url,
     )
+
     try:
-        mailer.send_email(user.email, subject, body, html, inline_png=qr_png)
+        mailer.send_email(
+            user.email,
+            subject,
+            body,
+            html,
+            inline_png=qr_png,
+        )
     except ProviderError as exc:
-        log.error("booking confirmation email failed for permit %s: %s", permit.id, exc.detail)
-        notify(db, user.id, "error", "تم الحجز، لكن تعذّر إرسال بريد التأكيد. يمكنك عرض التصريح من داخل التطبيق.")
+        log.error(
+            "Booking confirmation email failed for permit %s: %s",
+            permit.id,
+            exc.detail,
+        )
+        notify(
+            db,
+            user.id,
+            "error",
+            "تم الحجز، لكن تعذّر إرسال بريد التأكيد. "
+            "يمكنك عرض التصريح من داخل التطبيق.",
+        )
         db.commit()
 
 
-def book_slot(db: Session, acc: NusukAccount, slot: Slot, visitors: int, watch: Watch | None = None) -> Permit:
+def book_slot(
+    db: Session,
+    acc: NusukAccount,
+    slot: Slot,
+    visitors: int,
+    watch: Watch | None = None,
+) -> Permit:
     token = session_token(db, acc)
+
     try:
-        result = get_provider().book(token, slot, visitors)
+        result = get_provider().book(
+            token,
+            slot,
+            visitors,
+        )
     except SessionExpired:
         mark_expired(db, acc)
         raise
-    qr_png, qr_text = extract_qr(result.document, result.content_type)
+
+    # Extract the QR content actually returned by the booking provider.
+    qr_png, qr_text = extract_qr(
+        result.document,
+        result.content_type,
+    )
+
+    if not qr_png:
+        log.warning(
+            "Booking %s returned without a QR image",
+            result.reference,
+        )
+
     permit = Permit(
         user_id=acc.user_id,
         account_id=acc.id,
@@ -101,15 +186,39 @@ def book_slot(db: Session, acc: NusukAccount, slot: Slot, visitors: int, watch: 
         visitors=visitors,
         status="confirmed" if qr_png else "needs_review",
         source=get_settings().provider,
+
+        # Preserve the QR image and payload returned by the provider.
         qr_png=qr_png,
         qr_text=qr_text,
     )
+
     db.add(permit)
     db.flush()
+
     notify(
-        db, acc.user_id, "booked", f"تم الحجز: {slot.date} ({slot.period}) - مرجع {result.reference}",
-        {"reference": result.reference, "date": slot.date.isoformat(), "period": slot.period, "visitors": visitors},
+        db,
+        acc.user_id,
+        "booked",
+        (
+            f"تم الحجز: {slot.date} ({slot.period}) "
+            f"- مرجع {result.reference}"
+        ),
+        {
+            "reference": result.reference,
+            "date": slot.date.isoformat(),
+            "period": slot.period,
+            "visitors": visitors,
+        },
     )
+
     db.commit()
-    _send_booking_email(db, permit, acc, qr_png)
+    db.refresh(permit)
+
+    _send_booking_email(
+        db,
+        permit,
+        acc,
+        permit.qr_png,
+    )
+
     return permit
