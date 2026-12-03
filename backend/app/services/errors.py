@@ -32,6 +32,11 @@ class InvalidOtp(ServiceError):
     detail = "Invalid or expired OTP"
 
 
+class OtpResendCooldown(ServiceError):
+    status_code = 429
+    detail = "انتظر قبل طلب رمز تحقق جديد."
+
+
 class NotFound(ServiceError):
     status_code = 404
     detail = "Not found"

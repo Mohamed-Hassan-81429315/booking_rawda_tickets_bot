@@ -24,6 +24,7 @@ def test_email_is_html_with_code_and_name(client, sent_mail):
     mail = sent_mail[0]
     code = otp_from(mail)
     assert code in mail["html"] and "محمد حسن" in mail["html"] and "10 دقائق" in mail["html"]
+    assert 'target="_self"' in mail["html"]
     assert mail["subject"].startswith("[الروضة الشريفة]")
 
 
@@ -58,6 +59,7 @@ def test_session_otp_email_is_html_too(client, auth, sent_mail):
     client.post(f"{P}/accounts/{acc['id']}/login/start", headers=auth)
     mail = sent_mail[0]
     assert otp_from(mail) in mail["html"] and "5 دقائق" in mail["html"] and "نسك" in mail["subject"]
+    assert 'target="_self"' in mail["html"]
 
 
 def test_reset_button_link_carries_email_and_code_in_fragment(client, sent_mail):

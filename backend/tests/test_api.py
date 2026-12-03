@@ -61,6 +61,15 @@ def test_otp_is_emailed_to_account_owner(client, auth, sent_mail):
     assert "رمز التحقق" in sent_mail[0]["body"]
 
 
+def test_account_otp_resend_is_rate_limited(client, auth, sent_mail):
+    acc = _start(client, auth)
+
+    response = client.post(f"{P}/accounts/{acc['id']}/login/start", headers=auth)
+
+    assert response.status_code == 429
+    assert len(sent_mail) == 1
+
+
 def test_account_identifier_must_be_an_email_address(client, auth):
     response = client.post(
         f"{P}/accounts",

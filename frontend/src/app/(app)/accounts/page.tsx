@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { CopyCodeButton } from "@/components/copy-code-button";
 import { ErrorText } from "@/components/error-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +12,7 @@ import type { Account } from "@/lib/types";
 import { useLocale } from "@/lib/locale";
 
 const STATUS = { active: ["good", "الجلسة فعّالة"], pending: ["warn", "بانتظار التحقق"], expired: ["bad", "انتهت الجلسة"] } as const;
+const OTP_RESEND_SECONDS = 60;
 const normalizeAccountLabel = (label: string) => label.trim().replace(/\s+/g, " ").toLowerCase();
 
 function AccountRow({ acc, prefillCode }: { acc: Account; prefillCode?: string }) {
@@ -22,6 +22,7 @@ function AccountRow({ acc, prefillCode }: { acc: Account; prefillCode?: string }
   const del = useDeleteAccount();
   const [otp, setOtp] = useState("");
   const [sent, setSent] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -30,6 +31,22 @@ function AccountRow({ acc, prefillCode }: { acc: Account; prefillCode?: string }
       setOtp(prefillCode);
     }
   }, [prefillCode]);
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setTimeout(() => setResendCooldown((current) => current - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendCooldown]);
+
+  function requestCode() {
+    start.mutate(acc.id, {
+      onSuccess: () => {
+        setSent(true);
+        setOtp("");
+        setResendCooldown(OTP_RESEND_SECONDS);
+      },
+    });
+  }
+
   const [tone, statusLabel] = STATUS[acc.status];
 
   return (
@@ -45,16 +62,31 @@ function AccountRow({ acc, prefillCode }: { acc: Account; prefillCode?: string }
         {sent ? (
           <>
           <p role="status" className="text-sm text-muted-foreground">{t("أُرسل رمز التحقق إلى بريد صاحب الحساب. ينتهي خلال 5 دقائق ويُستخدم مرة واحدة.")}</p>
-          <form className="flex flex-wrap items-start gap-2" onSubmit={(e) => { e.preventDefault(); verify.mutate({ id: acc.id, otp }, { onSuccess: () => { setSent(false); setOtp(""); } }); }}>
-            <Input className="min-w-[150px] flex-1" dir="ltr" inputMode="numeric" autoComplete="one-time-code" placeholder={t("رمز التحقق")} aria-label={t("رمز التحقق")} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} required minLength={4} maxLength={10} />
-            <CopyCodeButton code={otp} />
-            <Button type="submit" disabled={verify.isPending}>{t("تأكيد")}</Button>
+          <form className="flex flex-wrap items-start gap-2" onSubmit={(e) => {
+            e.preventDefault();
+            verify.mutate({ id: acc.id, otp }, {
+              onSuccess: () => {
+                setSent(false);
+                setOtp("");
+                setResendCooldown(0);
+              },
+            });
+          }}>
+            <Input className="min-w-[150px] flex-1" dir="ltr" inputMode="numeric" autoComplete="one-time-code" placeholder={t("رمز التحقق")} aria-label={t("رمز التحقق")} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} disabled={start.isPending || verify.isPending} required minLength={4} maxLength={10} />
+            <Button type="submit" disabled={verify.isPending || start.isPending}>{t("تأكيد")}</Button>
+            <Button type="button" variant="outline" size="sm" disabled={start.isPending || verify.isPending || resendCooldown > 0} onClick={requestCode}>
+              {start.isPending
+                ? t("جارٍ الإرسال…")
+                : resendCooldown > 0
+                  ? `${t("إعادة الإرسال بعد")} ${resendCooldown} ${t("ثانية")}`
+                  : t("إعادة إرسال الرمز")}
+            </Button>
           </form>
           </>
         ) : (
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={start.isPending} onClick={() => start.mutate(acc.id, { onSuccess: () => setSent(true) })}>
-              {acc.status === "active" ? t("تجديد الجلسة") : t("إرسال رمز التحقق")}
+            <Button variant="outline" size="sm" disabled={start.isPending} onClick={requestCode}>
+              {start.isPending ? t("جارٍ الإرسال…") : acc.status === "active" ? t("تجديد الجلسة") : t("إرسال رمز التحقق")}
             </Button>
             <Button variant="ghost" size="sm" disabled={del.isPending} onClick={() => setConfirmDelete(true)}>{t("حذف")}</Button>
           </div>

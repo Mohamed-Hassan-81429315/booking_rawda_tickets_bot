@@ -3,9 +3,11 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.security import decrypt, encrypt
 from app.models import NusukAccount, User, Watch
-from app.services.errors import NotFound, SessionExpired
+from app.services.errors import NotFound, OtpResendCooldown, SessionExpired
+from app.services.otp_store import get_store
 from app.services.providers import get_provider
 
 
@@ -17,6 +19,8 @@ def get_owned_account(db: Session, user_id: int, account_id: int) -> NusukAccoun
 
 
 def start_login(db: Session, acc: NusukAccount) -> None:
+    if not get_store().cooldown(f"account-login:{acc.id}", get_settings().reset_resend_seconds):
+        raise OtpResendCooldown()
     owner = db.get(User, acc.user_id)
     acc.pending_challenge = get_provider().start_login(
         acc.identifier, owner.email if owner else None, (owner.full_name if owner else None), acc.id
