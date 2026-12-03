@@ -3,7 +3,7 @@ import base64
 
 from fastapi import APIRouter, Depends, Response
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import current_user
@@ -247,4 +247,14 @@ def read_all(
 
     db.commit()
 
+    return Response(status_code=204)
+
+
+@router.delete("/notifications", status_code=204)
+def delete_all_notifications(
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    db.execute(delete(Notification).where(Notification.user_id == user.id))
+    db.commit()
     return Response(status_code=204)

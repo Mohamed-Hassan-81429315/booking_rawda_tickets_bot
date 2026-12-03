@@ -1,10 +1,12 @@
 "use client";
-import { Bell, BellOff, CalendarCheck, ChevronDown, CheckCheck, CircleAlert, KeyRound, Ticket } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Bell, BellOff, CalendarCheck, ChevronDown, CheckCheck, CircleAlert, KeyRound, Ticket, Trash2, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useNotifications, useReadAll, useReadMany } from "@/hooks/use-api";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { ErrorText } from "@/components/error-text";
+import { useDeleteNotifications, useNotifications, useReadAll, useReadMany } from "@/hooks/use-api";
 import type { Notification } from "@/lib/types";
 import { PERIOD_AR, cn, dayLabel, parseUtc, shortDate, timeAgo } from "@/lib/utils";
 import { useLocale } from "@/lib/locale";
@@ -141,9 +143,142 @@ function NotificationCard({ item, onRead }: { item: Item; onRead: (ids: number[]
   );
 }
 
+function DeleteNotificationsAction({
+  count,
+  compact = false,
+  onDeleted,
+}: {
+  count: number;
+  compact?: boolean;
+  onDeleted?: () => void;
+}) {
+  const { t } = useLocale();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const remove = useDeleteNotifications();
+
+  return (
+    <>
+      <div>
+        <Button
+          type="button"
+          variant={compact ? "ghost" : "outline"}
+          size="sm"
+          className={cn(
+            "gap-1.5 text-destructive hover:text-destructive",
+            compact ? "w-full" : "h-8 px-2 text-xs",
+          )}
+          disabled={count === 0 || remove.isPending}
+          onClick={() => setConfirmOpen(true)}
+        >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden />
+          {t("حذف كل الإشعارات")}
+        </Button>
+        <ErrorText error={remove.error} />
+      </div>
+      <ConfirmDialog
+        open={confirmOpen}
+        title={t("حذف كل الإشعارات؟")}
+        description={t("سيتم حذف جميع إشعاراتك نهائيًا، ولا يمكن التراجع عن ذلك.")}
+        confirmLabel={t("حذف كل الإشعارات")}
+        busy={remove.isPending}
+        onConfirm={() => remove.mutate(undefined, {
+          onSuccess: () => {
+            setConfirmOpen(false);
+            onDeleted?.();
+          },
+        })}
+        onCancel={() => setConfirmOpen(false)}
+      />
+    </>
+  );
+}
+
+export function NotificationsMenu() {
+  const { t, locale } = useLocale();
+  const { data, isLoading, error } = useNotifications();
+  const readMany = useReadMany();
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const items = useMemo(() => buildItems(data ?? []), [data]);
+  const unread = (data ?? []).filter((n) => !n.is_read).length;
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) setOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="relative">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={t("الإشعارات")}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={() => setOpen((value) => !value)}
+        className="relative"
+      >
+        <Bell className="h-4 w-4" aria-hidden />
+        {unread > 0 && (
+          <span className="absolute -end-0.5 -top-0.5 grid min-h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-none text-white">
+            {unread > 99 ? "99+" : unread.toLocaleString(locale)}
+          </span>
+        )}
+      </Button>
+      {open && (
+        <section
+          role="dialog"
+          aria-label={t("الإشعارات")}
+          className="absolute top-full z-50 mt-2 flex w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-xl ltr:end-0 rtl:start-0 sm:w-96"
+        >
+          <header className="flex items-center justify-between border-b border-border px-4 py-3">
+            <div className="flex items-center gap-2 font-semibold">
+              <span>{t("الإشعارات")}</span>
+              {unread > 0 && <Badge tone="warn">{unread.toLocaleString(locale)}</Badge>}
+            </div>
+            <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label={t("إغلاق")} onClick={() => setOpen(false)}>
+              <X className="h-4 w-4" aria-hidden />
+            </Button>
+          </header>
+          <div className="max-h-[min(65vh,28rem)] overflow-y-auto [scrollbar-width:thin]">
+            {error ? (
+              <div className="p-4"><ErrorText error={error} /></div>
+            ) : isLoading ? (
+              <div className="space-y-3 p-4" aria-busy>{[0, 1, 2].map((n) => <div key={n} className="h-16 animate-pulse rounded-md bg-muted" />)}</div>
+            ) : items.length === 0 ? (
+              <p className="px-4 py-8 text-center text-sm text-muted-foreground">{t("لا توجد إشعارات بعد")}</p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {items.map((item) => (
+                  <NotificationCard key={item.ids[0]} item={item} onRead={(ids) => readMany.mutate(ids)} />
+                ))}
+              </ul>
+            )}
+          </div>
+          <footer className="border-t border-border p-2">
+            <DeleteNotificationsAction count={data?.length ?? 0} compact onDeleted={() => setOpen(false)} />
+          </footer>
+        </section>
+      )}
+    </div>
+  );
+}
+
 export function NotificationsPanel() {
   const { t, locale } = useLocale();
-  const { data, isLoading } = useNotifications();
+  const { data, isLoading, error } = useNotifications();
   const readMany = useReadMany();
   const readAll = useReadAll();
   const [onlyUnread, setOnlyUnread] = useState(false);
@@ -164,16 +299,19 @@ export function NotificationsPanel() {
   return (
     <Card>
       <CardHeader className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2">
             <Bell className="h-4 w-4" aria-hidden /> {t("الإشعارات")}
             {unread > 0 && <Badge tone="warn">{unread.toLocaleString(locale)}</Badge>}
           </CardTitle>
-          {unread > 0 && (
-            <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs" disabled={readAll.isPending} onClick={() => readAll.mutate()}>
-              <CheckCheck className="h-3.5 w-3.5" aria-hidden /> {t("تحديد الكل كمقروء")}
-            </Button>
-          )}
+          <div className="flex flex-wrap items-center justify-end gap-1">
+            {unread > 0 && (
+              <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs" disabled={readAll.isPending} onClick={() => readAll.mutate()}>
+                <CheckCheck className="h-3.5 w-3.5" aria-hidden /> {t("تحديد الكل كمقروء")}
+              </Button>
+            )}
+            <DeleteNotificationsAction count={data?.length ?? 0} />
+          </div>
         </div>
         <div className="flex gap-1 rounded-md bg-muted p-1 text-xs" role="tablist" aria-label={t("تصفية الإشعارات")}>
           {[{ v: false, l: "الكل" }, { v: true, l: "غير المقروءة" }].map((tab) => (
@@ -185,7 +323,9 @@ export function NotificationsPanel() {
         </div>
       </CardHeader>
       <CardContent>
-        {isLoading ? (
+        {error ? (
+          <ErrorText error={error} />
+        ) : isLoading ? (
           <div className="space-y-3" aria-busy>{[0, 1, 2].map((n) => <div key={n} className="h-16 animate-pulse rounded-md bg-muted" />)}</div>
         ) : groups.length === 0 ? (
           <div className="grid place-items-center gap-2 py-10 text-center">

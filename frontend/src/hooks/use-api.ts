@@ -95,5 +95,9 @@ export function useReadAll() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: () => api("/notifications/read-all", "POST"), onSuccess: inv(qc, "notifications") });
 }
+export function useDeleteNotifications() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: () => api("/notifications", "DELETE"), onSuccess: inv(qc, "notifications") });
+}
 export const useQrBlob = (id: number, enabled: boolean) =>
   useQuery({ queryKey: ["qr", id], queryFn: async () => URL.createObjectURL(await apiBlob(`/permits/${id}/qr`)), enabled, staleTime: Infinity });

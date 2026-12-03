@@ -322,3 +322,30 @@ def test_mark_single_notification_read_and_isolation(client, auth, active_accoun
     assert client.post(f"{P}/notifications/{nid}/read", headers=h2).status_code == 404
     assert client.post(f"{P}/notifications/{nid}/read", headers=auth).status_code == 204
     assert client.get(f"{P}/notifications", headers=auth).json()[0]["is_read"] is True
+
+
+def test_delete_all_notifications_only_removes_current_users(client, auth):
+    own_user_id = client.get(f"{P}/auth/me", headers=auth).json()["id"]
+    other = client.post(
+        f"{P}/auth/register",
+        json={"email": "other@x.com", "password": "password123"},
+    ).json()
+    other_auth = {"Authorization": f"Bearer {other['access_token']}"}
+    other_user_id = client.get(f"{P}/auth/me", headers=other_auth).json()["id"]
+
+    with db_session() as db:
+        db.add_all(
+            [
+                Notification(user_id=own_user_id, kind="error", message="own notification"),
+                Notification(user_id=other_user_id, kind="error", message="another user's notification"),
+            ]
+        )
+        db.commit()
+
+    response = client.delete(f"{P}/notifications", headers=auth)
+
+    assert response.status_code == 204
+    assert client.get(f"{P}/notifications", headers=auth).json() == []
+    remaining = client.get(f"{P}/notifications", headers=other_auth).json()
+    assert len(remaining) == 1
+    assert remaining[0]["message"] == "another user's notification"

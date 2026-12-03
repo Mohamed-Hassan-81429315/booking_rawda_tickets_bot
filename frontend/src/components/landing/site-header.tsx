@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { NotificationsMenu } from "@/components/notifications-panel";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/lib/locale";
 import { useAuth } from "@/store/auth";
@@ -57,9 +58,12 @@ export function SiteHeader() {
           <LocaleSwitcher />
           <ThemeToggle />
           {authed ? (
-            <Button variant="ghost" size="icon" onClick={logout} aria-label={t("تسجيل الخروج")}>
-              <LogOut className="h-4 w-4" aria-hidden />
-            </Button>
+            <>
+              <NotificationsMenu />
+              <Button variant="ghost" size="icon" onClick={logout} aria-label={t("تسجيل الخروج")}>
+                <LogOut className="h-4 w-4" aria-hidden />
+              </Button>
+            </>
           ) : (
             <>
               <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><Link href={localizedHref("/login")}>{messages.login}</Link></Button>
