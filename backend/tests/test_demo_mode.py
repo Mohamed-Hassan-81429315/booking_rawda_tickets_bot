@@ -1,6 +1,16 @@
 from datetime import date, timedelta
 
+from app.services.providers.Nusuk_Rawda import NusukRawdaProvider
+
 P = "/api/v1"
+
+
+def test_demo_provider_generates_slot_capacity_between_five_and_fifteen():
+    day = date.today() + timedelta(days=1)
+    slots = NusukRawdaProvider().list_slots("Nusuk_Rawda-token-test", day, day)
+
+    assert len(slots) == 3
+    assert all(5 <= slot.capacity_left <= 15 for slot in slots)
 
 
 def test_meta_reports_real_mode_for_Nusk_provider(client):

@@ -151,3 +151,22 @@ class Permit(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow
     )
+
+
+class SlotInventory(Base):
+    __tablename__ = "slot_inventory"
+    __table_args__ = (
+        UniqueConstraint(
+            "slot_date",
+            "slot_period",
+            name="uq_slot_inventory_date_period",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slot_date: Mapped[date] = mapped_column(Date, index=True)
+    slot_period: Mapped[str] = mapped_column(String(20))
+    capacity_left: Mapped[int] = mapped_column(default=0)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )

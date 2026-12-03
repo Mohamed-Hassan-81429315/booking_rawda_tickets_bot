@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.security import create_permit_qr_download_token
-from app.models import NusukAccount, Permit, User, Watch
+from app.models import NusukAccount, Permit, SlotInventory, User, Watch
 from app.services import mailer
 from app.services.account_service import mark_expired, session_token
 from app.services.email_templates import booking_confirmation_email
@@ -20,42 +20,72 @@ from app.services.qr_service import extract_qr
 log = logging.getLogger(__name__)
 
 
-def apply_Nusk_reservations(db: Session, slots: list[Slot]) -> list[Slot]:
-    if get_settings().provider != "Nusuk_Rawda" or not slots:
-        return slots
+def apply_slot_inventory(db: Session, slots: list[Slot]) -> list[Slot]:
+    if not slots:
+        return []
 
-    booked = db.execute(
-        select(
-            Permit.slot_date,
-            Permit.slot_period,
-            func.sum(Permit.visitors),
+    demo_provider = get_settings().provider == "Nusuk_Rawda"
+    out = []
+    for slot in slots:
+        inventory = db.scalar(
+            select(SlotInventory)
+            .where(
+                SlotInventory.slot_date == slot.date,
+                SlotInventory.slot_period == slot.period,
+            )
+            .with_for_update()
         )
+        if inventory is None:
+            already_booked = 0
+            if demo_provider:
+                already_booked = int(
+                    db.scalar(
+                        select(func.coalesce(func.sum(Permit.visitors), 0)).where(
+                            Permit.slot_date == slot.date,
+                            Permit.slot_period == slot.period,
+                        )
+                    )
+                    or 0
+                )
+            inventory = SlotInventory(
+                slot_date=slot.date,
+                slot_period=slot.period,
+                capacity_left=max(0, slot.capacity_left - already_booked),
+            )
+            db.add(inventory)
+            db.flush()
+        elif not demo_provider:
+            inventory.capacity_left = slot.capacity_left
+
+        out.append(
+            Slot(
+                id=slot.id,
+                date=slot.date,
+                period=slot.period,
+                capacity_left=inventory.capacity_left,
+            )
+        )
+    return out
+
+
+def _decrement_slot_inventory(db: Session, slot: Slot, visitors: int) -> None:
+    inventory = db.scalar(
+        select(SlotInventory)
         .where(
-            Permit.source == "Nusuk_Rawda",
-            Permit.slot_date >= min(slot.date for slot in slots),
-            Permit.slot_date <= max(slot.date for slot in slots),
+            SlotInventory.slot_date == slot.date,
+            SlotInventory.slot_period == slot.period,
         )
-        .group_by(Permit.slot_date, Permit.slot_period)
-    ).all()
-
-    booked_by_slot = {
-        (slot_date, period): int(visitors)
-        for slot_date, period, visitors in booked
-    }
-
-    return [
-        Slot(
-            id=slot.id,
-            date=slot.date,
-            period=slot.period,
-            capacity_left=max(
-                0,
-                slot.capacity_left
-                - booked_by_slot.get((slot.date, slot.period), 0),
-            ),
+        .with_for_update()
+    )
+    if inventory is None:
+        inventory = SlotInventory(
+            slot_date=slot.date,
+            slot_period=slot.period,
+            capacity_left=max(0, slot.capacity_left),
         )
-        for slot in slots
-    ]
+        db.add(inventory)
+        db.flush()
+    inventory.capacity_left = max(0, inventory.capacity_left - visitors)
 
 
 def _send_booking_email(
@@ -194,6 +224,7 @@ def book_slot(
 
     db.add(permit)
     db.flush()
+    _decrement_slot_inventory(db, slot, visitors)
 
     notify(
         db,

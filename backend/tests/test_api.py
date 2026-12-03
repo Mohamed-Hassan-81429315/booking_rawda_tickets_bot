@@ -14,7 +14,7 @@ from app.core.security import (
     decode_permit_qr_download_token,
 )
 from app.db.session import db_session
-from app.models import Notification, Permit, Watch
+from app.models import Notification, Permit, SlotInventory, Watch
 from app.services.watch_service import check_watch
 
 P = "/api/v1"
@@ -201,6 +201,39 @@ def test_slots_and_manual_booking_yield_qr(client, auth, active_account, monkeyp
     assert listed.status_code == 200 and listed.json()[0]["source"] == "Nusuk_Rawda"
     qr = client.get(f"{P}/permits/{r.json()['id']}/qr", headers=auth)
     assert qr.status_code == 200 and qr.content.startswith(b"\x89PNG")
+
+
+def test_remaining_slot_capacity_is_persisted_after_booking(client, auth, active_account, monkeypatch):
+    from app.services.providers import get_provider
+    from app.services.providers.base import Slot
+
+    d = date.today() + timedelta(days=9)
+    slot = Slot(f"{d}:morning", d, "morning", 10)
+    monkeypatch.setattr(get_provider().__class__, "list_slots", lambda self, token, date_from, date_to: [slot])
+    params = {"account_id": active_account["id"], "date_from": d, "date_to": d}
+    headers = auth
+
+    initial = client.get(f"{P}/slots", params=params, headers=headers).json()
+    assert initial[0]["capacity_left"] == 10
+
+    response = client.post(
+        f"{P}/permits/book",
+        json={
+            "account_id": active_account["id"],
+            "slot_id": slot.id,
+            "date": str(d),
+            "period": slot.period,
+            "visitors": 2,
+        },
+        headers=headers,
+    )
+    assert response.status_code == 201
+
+    latest = client.get(f"{P}/slots", params=params, headers=headers).json()
+    assert latest[0]["capacity_left"] == 8
+    with db_session() as db:
+        inventory = db.query(SlotInventory).filter_by(slot_date=d, slot_period="morning").one()
+        assert inventory.capacity_left == 8
 
 
 def test_booking_email_failure_does_not_hide_successful_booking(client, auth, active_account, monkeypatch):

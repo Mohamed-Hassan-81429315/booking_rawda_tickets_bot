@@ -52,7 +52,7 @@ class NusukRawdaProvider(NusukProvider):
         d = date_from
         while d <= min(date_to, date_from + timedelta(days=31)):
             for i, p in enumerate(PERIODS):
-                capacity_left = (d.toordinal() * 7 + i * 3) % 5
+                capacity_left = 5 + (d.toordinal() * 7 + i * 3) % 11
                 slots.append(Slot(id=f"{d.isoformat()}:{p}", date=d, period=p, capacity_left=capacity_left))
             d += timedelta(days=1)
         return slots
