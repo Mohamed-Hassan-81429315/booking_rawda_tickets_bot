@@ -222,7 +222,7 @@ function DeleteNotificationsAction({
 
   return (
     <>
-      <div>
+      <div className={compact ? "min-w-0 flex-1" : undefined}>
         <Button
           type="button"
           variant={compact ? "ghost" : "outline"}
@@ -261,6 +261,7 @@ export function NotificationsMenu() {
   const { t, locale } = useLocale();
   const { data, isLoading, error } = useNotifications();
   const readMany = useReadMany();
+  const readAll = useReadAll();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const items = useMemo(() => buildItems(data ?? []), [data]);
@@ -332,7 +333,21 @@ export function NotificationsMenu() {
             )}
           </div>
           <footer className="border-t border-border p-2">
-            <DeleteNotificationsAction count={data?.length ?? 0} compact onDeleted={() => setOpen(false)} />
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="min-w-0 flex-1 gap-1.5 whitespace-nowrap text-xs"
+                disabled={unread === 0 || readAll.isPending}
+                onClick={() => readAll.mutate()}
+              >
+                <CheckCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                {t("تحديد الكل كمقروء")}
+              </Button>
+              <DeleteNotificationsAction count={data?.length ?? 0} compact onDeleted={() => setOpen(false)} />
+            </div>
+            <ErrorText error={readAll.error} />
           </footer>
         </section>
       )}
