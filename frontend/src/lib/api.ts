@@ -1,7 +1,5 @@
 import { useAuth } from "@/store/auth";
 
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -17,7 +15,7 @@ function errorMessage(body: unknown, status: number): string {
 
 async function raw(path: string, init: RequestInit = {}): Promise<Response> {
   const token = useAuth.getState().token;
-  const res = await fetch(`${BASE}/api/v1${path}`, {
+  const res = await fetch(`/api/v1${path}`, {
     ...init,
     headers: {
       ...(init.body ? { "Content-Type": "application/json" } : {}),
@@ -43,7 +41,7 @@ export async function apiBlob(path: string): Promise<Blob> {
 }
 
 export async function publicApi<T>(path: string): Promise<T> {
-  const res = await fetch(`${BASE}/api/v1${path}`, { cache: "no-store" });
+  const res = await fetch(`/api/v1${path}`, { cache: "no-store" });
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     throw new ApiError(res.status, errorMessage(body, res.status));
