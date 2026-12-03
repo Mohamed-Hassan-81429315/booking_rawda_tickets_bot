@@ -12,10 +12,10 @@ def get_provider() -> NusukProvider:
         from app.services.providers.official import OfficialNusukProvider
 
         return OfficialNusukProvider()
-    if s.provider == "mock":
+    if s.provider == "Nusk":
         if s.is_production:
-            raise ProviderNotConfigured("Mock provider is disabled in production")
-        from app.services.providers.mock import MockProvider
+            raise ProviderNotConfigured("Nusk provider is disabled in production")
+        from app.services.providers.Nusk import NuskProvider
 
-        return MockProvider()
+        return NuskProvider()
     raise ProviderNotConfigured(f"Unknown provider '{s.provider}'")

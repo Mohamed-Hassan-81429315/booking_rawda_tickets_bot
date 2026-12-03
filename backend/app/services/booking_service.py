@@ -19,14 +19,14 @@ from app.services.qr_service import extract_qr
 log = logging.getLogger(__name__)
 
 
-def apply_mock_reservations(db: Session, slots: list[Slot]) -> list[Slot]:
-    if get_settings().provider != "mock" or not slots:
+def apply_Nusk_reservations(db: Session, slots: list[Slot]) -> list[Slot]:
+    if get_settings().provider != "Nusk" or not slots:
         return slots
 
     booked = db.execute(
         select(Permit.slot_date, Permit.slot_period, func.sum(Permit.visitors))
         .where(
-            Permit.source == "mock",
+            Permit.source == "Nusk",
             Permit.slot_date >= min(slot.date for slot in slots),
             Permit.slot_date <= max(slot.date for slot in slots),
         )
@@ -72,7 +72,7 @@ def _send_booking_email(db: Session, permit: Permit, acc: NusukAccount, qr_png: 
         period=permit.slot_period,
         visitors=permit.visitors,
         has_qr=qr_png is not None,
-        is_demo=permit.source == "mock",
+        is_real=permit.source == "Nusk",
         download_url=download_url,
     )
     try:

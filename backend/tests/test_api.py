@@ -152,7 +152,7 @@ def test_slots_and_manual_booking_yield_qr(client, auth, active_account, monkeyp
         headers=auth,
     )
     assert r.status_code == 201 and r.json()["has_qr"] and r.json()["status"] == "confirmed"
-    assert r.json()["source"] == "mock"
+    assert r.json()["source"] == "Nusk"
     confirmation = sent_mail[-1]
     assert confirmation["to"] == "a@x.com"
     assert r.json()["reference"] in confirmation["html"]
@@ -189,7 +189,7 @@ def test_slots_and_manual_booking_yield_qr(client, auth, active_account, monkeyp
     )
     assert stale_booking.status_code == 409
     listed = client.get(f"{P}/permits", headers=auth)
-    assert listed.status_code == 200 and listed.json()[0]["source"] == "mock"
+    assert listed.status_code == 200 and listed.json()[0]["source"] == "Nusk"
     qr = client.get(f"{P}/permits/{r.json()['id']}/qr", headers=auth)
     assert qr.status_code == 200 and qr.content.startswith(b"\x89PNG")
 

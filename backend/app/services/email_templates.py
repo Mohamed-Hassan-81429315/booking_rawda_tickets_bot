@@ -142,7 +142,7 @@ def booking_confirmation_email(
     period: str,
     visitors: int,
     has_qr: bool,
-    is_demo: bool,
+    is_real: bool,
     download_url: str | None = None,
 ) -> tuple[str, str, str]:
     period_name = {
@@ -152,7 +152,7 @@ def booking_confirmation_email(
     }.get(period, period)
     title = "تم تسجيل الحجز بنجاح"
     subject = f"[{BRAND_AR}] تأكيد الحجز"
-    if is_demo:
+    if is_real:
         notice = "احنفظ به  و أظهره عند الدخول."
     else:
         notice = "احتفظ ببيانات الحجز، واتبع تعليمات الجهة التي أصدرت التصريح عند الزيارة."
@@ -195,9 +195,9 @@ def booking_confirmation_email(
             </td>
           </tr></table>
         </td></tr>"""
-    demo_notice = ""
-    if is_demo:
-        demo_notice = f"""
+    real_notice = ""
+    if is_real:
+        real_notice = f"""
         <tr><td align="center" style="padding:16px 24px 0;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:500px;">
             <tr><td align="center" style="padding:12px 16px;background:#fff3dc;border:1px solid #e8c77d;border-radius:8px;color:#684c12;font-size:13px;font-weight:bold;line-height:1.7;">{escape(notice)}</td></tr>
@@ -226,7 +226,7 @@ def booking_confirmation_email(
           <div style="font-size:25px;font-weight:bold;line-height:1.5;color:{_GREEN};">{escape(title)}</div>
           <div style="padding-top:8px;font-size:14px;line-height:1.8;color:#52615a;">مرحبًا {escape(name.strip() or 'عميلنا الكريم')}، تم تسجيل تفاصيل الحجز في {escape(BRAND_AR)}.</div>
         </td></tr>
-        {demo_notice}
+        {real_notice}
         <tr><td align="center" style="padding:18px 24px 0;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:500px;border:1px solid #e1e9e4;border-radius:10px;">
             <tr><td align="center" style="padding:15px 12px 4px;font-size:13px;color:#52615a;">رقم الحجز</td></tr>

@@ -14,11 +14,11 @@ class Settings(BaseSettings):
     access_token_minutes: int = 60
     cors_origins: list[str] = ["http://localhost:3000"]
     allow_registration: bool = True
-    provider: str = "mock"
+    provider: str = "Nusk"
     nusuk_api_base_url: str = ""
     nusuk_api_key: str = ""
     monitor_interval_seconds: int = 30
-    mock_session_hours: int = 24
+    Nusk_session_hours: int = 24
     otp_ttl_seconds: int = 300
     reset_otp_ttl_seconds: int = 600
     reset_resend_seconds: int = 60

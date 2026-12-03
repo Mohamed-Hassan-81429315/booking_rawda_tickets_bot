@@ -38,7 +38,7 @@ for r in (auth.router, accounts.router, watches.router, permits.router):
 
 @api.get("/meta", tags=["health"])
 def runtime_meta() -> dict[str, str | bool]:
-    return {"provider": settings.provider, "demo": settings.provider == "mock"}
+    return {"provider": settings.provider, "real": settings.provider == "Nusk"}
 
 
 app.include_router(api)

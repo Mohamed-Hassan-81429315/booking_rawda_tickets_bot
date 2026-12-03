@@ -8,7 +8,7 @@ from app.db.base import utcnow
 from app.db.session import db_session
 from app.models import NusukAccount, Permit, Watch
 from app.services.account_service import mark_expired, session_token
-from app.services.booking_service import apply_mock_reservations, book_slot
+from app.services.booking_service import apply_Nusk_reservations, book_slot
 from app.services.errors import ProviderError, ServiceError, SessionExpired, SlotUnavailable
 from app.services.notification_service import notify
 from app.services.otp_store import OtpStore, get_store
@@ -61,7 +61,7 @@ def check_watch(db: Session, watch_id: int) -> None:
     prev_error = watch.last_error  # so the same error is not notified again on every 30s cycle
     try:
         token = session_token(db, acc)
-        slots = apply_mock_reservations(db, get_provider().list_slots(token, watch.date_from, watch.date_to))
+        slots = apply_Nusk_reservations(db, get_provider().list_slots(token, watch.date_from, watch.date_to))
     except SessionExpired:
         _session_lost(db, watch, acc)
         return

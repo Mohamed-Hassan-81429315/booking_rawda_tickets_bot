@@ -15,7 +15,7 @@ depends_on = None
 def upgrade() -> None:
     op.add_column(
         "permits",
-        sa.Column("source", sa.String(length=20), nullable=False, server_default="mock"),
+        sa.Column("source", sa.String(length=20), nullable=False, server_default="Nusk"),
     )
 
 

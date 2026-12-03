@@ -103,12 +103,12 @@
 │   │   │   ├── providers
 │   │   │   │   ├── base.py
 │   │   │   │   ├── __init__.py
-│   │   │   │   ├── mock.py
+│   │   │   │   ├── Nusk.py
 │   │   │   │   ├── official.py
 │   │   │   │   └── __pycache__
 │   │   │   │       ├── base.cpython-314.pyc
 │   │   │   │       ├── __init__.cpython-314.pyc
-│   │   │   │       └── mock.cpython-314.pyc
+│   │   │   │       └── Nusk.cpython-314.pyc
 │   │   │   ├── __pycache__
 │   │   │   │   ├── account_service.cpython-314.pyc
 │   │   │   │   ├── booking_service.cpython-314.pyc
@@ -167,14 +167,14 @@
 │   │   │   ├── __init__.cpython-314.pyc
 │   │   │   ├── test_api.cpython-314-pytest-9.2.0.pyc
 │   │   │   ├── test_autobook.cpython-314-pytest-9.2.0.pyc
-│   │   │   ├── test_demo_mode.cpython-314-pytest-9.2.0.pyc
+│   │   │   ├── test_real_mode.cpython-314-pytest-9.2.0.pyc
 │   │   │   ├── test_email_delivery.cpython-314-pytest-9.2.0.pyc
 │   │   │   ├── test_mailer.cpython-314-pytest-9.2.0.pyc
 │   │   │   ├── test_password_reset.cpython-314-pytest-9.2.0.pyc
 │   │   │   └── test_qr.cpython-314-pytest-9.2.0.pyc
 │   │   ├── test_api.py
 │   │   ├── test_autobook.py
-│   │   ├── test_demo_mode.py
+│   │   ├── test_real_mode.py
 │   │   ├── test_mailer.py
 │   │   ├── test_password_reset.py
 │   │   └── test_qr.py
@@ -906,12 +906,12 @@
 │       │           │   │       ├── app.py
 │       │           │   │       ├── __init__.py
 │       │           │   │       ├── manager.py
-│       │           │   │       ├── mocks.py
+│       │           │   │       ├── Nusks.py
 │       │           │   │       ├── __pycache__
 │       │           │   │       │   ├── app.cpython-314.pyc
 │       │           │   │       │   ├── __init__.cpython-314.pyc
 │       │           │   │       │   ├── manager.cpython-314.pyc
-│       │           │   │       │   ├── mocks.cpython-314.pyc
+│       │           │   │       │   ├── Nusks.cpython-314.pyc
 │       │           │   │       │   ├── tasks.cpython-314.pyc
 │       │           │   │       │   └── worker.cpython-314.pyc
 │       │           │   │       ├── tasks.py
@@ -2412,13 +2412,13 @@
 │       │           │   │   ├── auto.py
 │       │           │   │   ├── base.py
 │       │           │   │   ├── __init__.py
-│       │           │   │   ├── mock.py
+│       │           │   │   ├── Nusk.py
 │       │           │   │   ├── __pycache__
 │       │           │   │   │   ├── anyio.cpython-314.pyc
 │       │           │   │   │   ├── auto.cpython-314.pyc
 │       │           │   │   │   ├── base.cpython-314.pyc
 │       │           │   │   │   ├── __init__.cpython-314.pyc
-│       │           │   │   │   ├── mock.cpython-314.pyc
+│       │           │   │   │   ├── Nusk.cpython-314.pyc
 │       │           │   │   │   ├── sync.cpython-314.pyc
 │       │           │   │   │   └── trio.cpython-314.pyc
 │       │           │   │   ├── sync.py
@@ -2534,13 +2534,13 @@
 │       │           │   │   ├── base.py
 │       │           │   │   ├── default.py
 │       │           │   │   ├── __init__.py
-│       │           │   │   ├── mock.py
+│       │           │   │   ├── Nusk.py
 │       │           │   │   ├── __pycache__
 │       │           │   │   │   ├── asgi.cpython-314.pyc
 │       │           │   │   │   ├── base.cpython-314.pyc
 │       │           │   │   │   ├── default.cpython-314.pyc
 │       │           │   │   │   ├── __init__.cpython-314.pyc
-│       │           │   │   │   ├── mock.cpython-314.pyc
+│       │           │   │   │   ├── Nusk.cpython-314.pyc
 │       │           │   │   │   └── wsgi.cpython-314.pyc
 │       │           │   │   └── wsgi.py
 │       │           │   ├── _types.py
@@ -6201,18 +6201,18 @@
 │       │           │       │   │   │   ├── mask_decoder.cpython-314.pyc
 │       │           │       │   │   │   ├── nvtx_helper.cpython-314.pyc
 │       │           │       │   │   │   ├── prompt_encoder.cpython-314.pyc
-│       │           │       │   │   │   ├── sam2_demo.cpython-314.pyc
+│       │           │       │   │   │   ├── sam2_real.cpython-314.pyc
 │       │           │       │   │   │   ├── sam2_image_onnx_predictor.cpython-314.pyc
 │       │           │       │   │   │   └── sam2_utils.cpython-314.pyc
-│       │           │       │   │   ├── sam2_demo.py
+│       │           │       │   │   ├── sam2_real.py
 │       │           │       │   │   ├── sam2_image_onnx_predictor.py
 │       │           │       │   │   └── sam2_utils.py
 │       │           │       │   ├── stable_diffusion
 │       │           │       │   │   ├── benchmark_controlnet.py
 │       │           │       │   │   ├── benchmark.py
-│       │           │       │   │   ├── demo_txt2img.py
-│       │           │       │   │   ├── demo_txt2img_xl.py
-│       │           │       │   │   ├── demo_utils.py
+│       │           │       │   │   ├── real_txt2img.py
+│       │           │       │   │   ├── real_txt2img_xl.py
+│       │           │       │   │   ├── real_utils.py
 │       │           │       │   │   ├── diffusion_models.py
 │       │           │       │   │   ├── diffusion_schedulers.py
 │       │           │       │   │   ├── engine_builder_ort_cuda.py
@@ -6227,9 +6227,9 @@
 │       │           │       │   │   ├── __pycache__
 │       │           │       │   │   │   ├── benchmark_controlnet.cpython-314.pyc
 │       │           │       │   │   │   ├── benchmark.cpython-314.pyc
-│       │           │       │   │   │   ├── demo_txt2img.cpython-314.pyc
-│       │           │       │   │   │   ├── demo_txt2img_xl.cpython-314.pyc
-│       │           │       │   │   │   ├── demo_utils.cpython-314.pyc
+│       │           │       │   │   │   ├── real_txt2img.cpython-314.pyc
+│       │           │       │   │   │   ├── real_txt2img_xl.cpython-314.pyc
+│       │           │       │   │   │   ├── real_utils.cpython-314.pyc
 │       │           │       │   │   │   ├── diffusion_models.cpython-314.pyc
 │       │           │       │   │   │   ├── diffusion_schedulers.cpython-314.pyc
 │       │           │       │   │   │   ├── engine_builder.cpython-314.pyc
@@ -8523,7 +8523,7 @@
 │       │           │   │   ├── _import_utils.py
 │       │           │   │   ├── __init__.py
 │       │           │   │   ├── _known_annotated_metadata.py
-│       │           │   │   ├── _mock_val_ser.py
+│       │           │   │   ├── _Nusk_val_ser.py
 │       │           │   │   ├── _model_construction.py
 │       │           │   │   ├── _namespace_utils.py
 │       │           │   │   ├── __pycache__
@@ -8544,7 +8544,7 @@
 │       │           │   │   │   ├── _import_utils.cpython-314.pyc
 │       │           │   │   │   ├── __init__.cpython-314.pyc
 │       │           │   │   │   ├── _known_annotated_metadata.cpython-314.pyc
-│       │           │   │   │   ├── _mock_val_ser.cpython-314.pyc
+│       │           │   │   │   ├── _Nusk_val_ser.cpython-314.pyc
 │       │           │   │   │   ├── _model_construction.cpython-314.pyc
 │       │           │   │   │   ├── _namespace_utils.cpython-314.pyc
 │       │           │   │   │   ├── _repr.cpython-314.pyc
@@ -10518,7 +10518,7 @@
 │       │           │   │   ├── events.py
 │       │           │   │   ├── __init__.py
 │       │           │   │   ├── interfaces.py
-│       │           │   │   ├── mock.py
+│       │           │   │   ├── Nusk.py
 │       │           │   │   ├── _processors_cy.cpython-314-x86_64-linux-gnu.so
 │       │           │   │   ├── _processors_cy.py
 │       │           │   │   ├── processors.py
@@ -10531,7 +10531,7 @@
 │       │           │   │   │   ├── events.cpython-314.pyc
 │       │           │   │   │   ├── __init__.cpython-314.pyc
 │       │           │   │   │   ├── interfaces.cpython-314.pyc
-│       │           │   │   │   ├── mock.cpython-314.pyc
+│       │           │   │   │   ├── Nusk.cpython-314.pyc
 │       │           │   │   │   ├── processors.cpython-314.pyc
 │       │           │   │   │   ├── _processors_cy.cpython-314.pyc
 │       │           │   │   │   ├── reflection.cpython-314.pyc

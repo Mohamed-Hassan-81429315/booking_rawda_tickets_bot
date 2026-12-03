@@ -185,7 +185,7 @@ def test_check_now_requires_ownership(client, auth, active_account, open_slots):
     assert client.post(f"{P}/watches/{w['id']}/check", headers=h2).status_code == 404
 
 
-def test_autobook_with_the_unpatched_mock_provider(client, auth, active_account):
+def test_autobook_with_the_unpatched_Nusk_provider(client, auth, active_account):
     """The provider's available matching date/period slots are all booked once."""
     date_from = date.today() + timedelta(days=1)
     date_to = date_from + timedelta(days=1)

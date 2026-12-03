@@ -4,7 +4,7 @@ os.environ.update(
     DATABASE_URL="sqlite:///./test.db",
     SECRET_KEY="test-secret",
     FERNET_KEY="MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=",
-    PROVIDER="mock",
+    PROVIDER="Nusk",
     ENV="test",
     MAIL_HOST="smtp.test",
     MAIL_PORT="587",

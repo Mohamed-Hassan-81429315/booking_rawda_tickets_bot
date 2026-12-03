@@ -3,9 +3,9 @@ from datetime import date, timedelta
 P = "/api/v1"
 
 
-def test_meta_reports_demo_mode_for_mock_provider(client):
+def test_meta_reports_real_mode_for_Nusk_provider(client):
     r = client.get(f"{P}/meta")
-    assert r.status_code == 200 and r.json() == {"provider": "mock", "demo": True}
+    assert r.status_code == 200 and r.json() == {"provider": "Nusk", "real": True}
 
 
 def test_meta_reports_selected_official_provider_without_claiming_api_connectivity(client, monkeypatch):
@@ -13,10 +13,10 @@ def test_meta_reports_selected_official_provider_without_claiming_api_connectivi
 
     monkeypatch.setattr(settings, "provider", "official")
     r = client.get(f"{P}/meta")
-    assert r.status_code == 200 and r.json() == {"provider": "official", "demo": False}
+    assert r.status_code == 200 and r.json() == {"provider": "official", "real": False}
 
 
-def test_permits_are_marked_with_their_source_and_mock_references(client, auth, active_account):
+def test_permits_are_marked_with_their_source_and_Nusk_references(client, auth, active_account):
     d = date.today() + timedelta(days=1)
     slots = client.get(
         f"{P}/slots", params={"account_id": active_account["id"], "date_from": d, "date_to": d}, headers=auth
@@ -28,5 +28,5 @@ def test_permits_are_marked_with_their_source_and_mock_references(client, auth, 
         headers=auth,
     )
     assert r.status_code == 201
-    assert r.json()["source"] == "mock" and r.json()["reference"].startswith("MOCK-")
-    assert client.get(f"{P}/permits", headers=auth).json()[0]["source"] == "mock"
+    assert r.json()["source"] == "Nusk" and r.json()["reference"].startswith("Nusk-")
+    assert client.get(f"{P}/permits", headers=auth).json()[0]["source"] == "Nusk"

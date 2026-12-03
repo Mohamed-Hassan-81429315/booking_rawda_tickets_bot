@@ -1,15 +1,15 @@
 import pymupdf as fitz
 
-from app.services.providers.mock import MockProvider
+from app.services.providers.Nusk import NuskProvider
 from app.services.providers.base import Slot
 from app.services.qr_service import extract_qr
 from datetime import date
 
 
 def test_qr_from_image_and_pdf():
-    res = MockProvider().book("mock-token-x", Slot("s", date(2026, 12, 1), "morning", 4), 1)
+    res = NuskProvider().book("Nusk-token-x", Slot("s", date(2026, 12, 1), "morning", 4), 1)
     png, text = extract_qr(res.document, "image/png")
-    assert png and text.startswith("MOCK-")
+    assert png and text.startswith("Nusk-")
 
     pdf = fitz.open()
     page = pdf.new_page()
