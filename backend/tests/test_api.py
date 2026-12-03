@@ -308,6 +308,7 @@ def test_many_new_slots_make_one_notification_with_payload(client, auth, active_
         check_watch(db, w["id"])
     notes = client.get(f"{P}/notifications", headers=auth).json()
     assert len(notes) == 1 and notes[0]["payload"]["total"] == 3 and len(notes[0]["payload"]["slots"]) == 3
+    assert notes[0]["payload"]["account_id"] == active_account["id"]
 
 
 def test_mark_single_notification_read_and_isolation(client, auth, active_account):

@@ -1,6 +1,7 @@
 "use client";
 import { Check, Download, Mail, MessageSquare, Send, Share2, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ErrorText } from "@/components/error-text";
 import { Button } from "@/components/ui/button";
 import { useAccounts, usePermits, useQrBlob } from "@/hooks/use-api";
@@ -145,7 +146,9 @@ function CardDialog({ p, name, qrUrl, onClose }: { p: Permit; name: string; qrUr
       <div className="relative w-full max-w-sm rounded-xl bg-card p-6 text-center shadow-lg" onClick={(e) => e.stopPropagation()}>
         <button type="button" onClick={onClose} aria-label={t("إغلاق")} className="absolute end-3 top-3 rounded-md p-1 text-muted-foreground hover:bg-muted"><X className="h-5 w-5" /></button>
         <h2 dir="auto" className="text-xl font-bold uppercase tracking-wide">{name}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{shortDate(p.slot_date, locale)} · {t(PERIOD_AR[p.slot_period] ?? p.slot_period)}</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {shortDate(p.slot_date, locale)} · {t(PERIOD_AR[p.slot_period] ?? p.slot_period)} · {p.visitors.toLocaleString(locale)} {t("زائر")}
+        </p>
         {qrUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={qrUrl} alt={`${t("رمز QR للتصريح")} ${p.reference}`} className="mx-auto mt-4 h-60 w-60 rounded-lg bg-white p-3" />
@@ -156,15 +159,29 @@ function CardDialog({ p, name, qrUrl, onClose }: { p: Permit; name: string; qrUr
   );
 }
 
-function Ticket({ p, account }: { p: Permit; account?: Account }) {
+function Ticket({ p, account, spotlight = false }: { p: Permit; account?: Account; spotlight?: boolean }) {
   const { t, locale } = useLocale();
   const qr = useQrBlob(p.id, p.has_qr);
   const [open, setOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const ok = p.status === "confirmed";
   const name = account?.label ?? "—";
+  useEffect(() => {
+    if (spotlight) setOpen(true);
+  }, [spotlight]);
   return (
-    <article className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+    <article
+      id={`permit-card-${p.id}`}
+      className={cn(
+        "overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-all duration-500",
+        spotlight && "ring-4 ring-primary shadow-[0_0_30px_rgba(20,64,58,0.45)]",
+      )}
+    >
+      {spotlight && (
+        <p className="bg-primary/10 px-4 py-2 text-center text-xs font-semibold text-primary">
+          {t("التصريح المرتبط بالإشعار")}
+        </p>
+      )}
       <div className="flex items-start gap-4 p-4">
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-center justify-between gap-2">
@@ -211,7 +228,39 @@ export default function PermitsPage() {
   const { t } = useLocale();
   const { data = [], isLoading, isError, error, refetch, isFetching } = usePermits();
   const { data: accounts = [] } = useAccounts();
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const focusReference = searchParams.get("focus");
+  const [spotlightPermitId, setSpotlightPermitId] = useState<number | null>(null);
+  const openedFocusReference = useRef<string | null>(null);
   const byId = new Map(accounts.map((a) => [a.id, a]));
+
+  useEffect(() => {
+    if (!focusReference) {
+      openedFocusReference.current = null;
+      return;
+    }
+    if (isLoading || isError || openedFocusReference.current === focusReference) return;
+    const permit = data.find((candidate) => candidate.reference === focusReference);
+    if (!permit) return;
+
+    openedFocusReference.current = focusReference;
+    setSpotlightPermitId(permit.id);
+    document.getElementById(`permit-card-${permit.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("focus");
+    const query = params.toString();
+    router.replace(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
+  }, [data, focusReference, isError, isLoading, pathname, router, searchParams]);
+
+  useEffect(() => {
+    if (spotlightPermitId === null) return;
+    const timer = window.setTimeout(() => setSpotlightPermitId(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [spotlightPermitId]);
+
   return (
     <div className="mx-auto max-w-xl space-y-5">
       <h1 className="text-2xl font-bold">{t("التصاريح")}</h1>
@@ -225,7 +274,9 @@ export default function PermitsPage() {
       ) : data.length === 0 ? <p className="text-muted-foreground">{t("لا توجد تصاريح بعد. ستظهر هنا فور إتمام أي حجز.")}</p> : (
         // dir="ltr" on the scroller puts its scrollbar on the right; content stays RTL
         <div dir="ltr" className="max-h-[calc(100vh-9rem)] overflow-y-auto pe-2 [scrollbar-width:thin]">
-          <div dir="rtl" className="space-y-4">{data.map((p) => <Ticket key={p.id} p={p} account={byId.get(p.account_id)} />)}</div>
+          <div dir="rtl" className="space-y-4">
+            {data.map((p) => <Ticket key={p.id} p={p} account={byId.get(p.account_id)} spotlight={spotlightPermitId === p.id} />)}
+          </div>
         </div>
       )}
     </div>

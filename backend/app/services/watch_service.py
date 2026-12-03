@@ -203,7 +203,7 @@ def check_watch(db: Session, watch_id: int) -> None:
             watch.user_id,
             "slot_available",
             message,
-            {"slots": notification_slots, "total": len(fresh)},
+            {"slots": notification_slots, "total": len(fresh), "account_id": acc.id},
         )
     watch.notified_slot_ids = [s.id for s in found]  # reset when a slot closes, so it can re-notify
     db.commit()

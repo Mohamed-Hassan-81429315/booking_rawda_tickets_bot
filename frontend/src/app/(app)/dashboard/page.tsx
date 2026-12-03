@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { ErrorText } from "@/components/error-text";
 import { Button } from "@/components/ui/button";
 import { NotificationsPanel } from "@/components/notifications-panel";
@@ -13,12 +14,17 @@ import { useLocale } from "@/lib/locale";
 
 export default function DashboardPage() {
   const { t, locale } = useLocale();
+  const pathname = usePathname();
+  const router = useRouter();
   const { data: accounts = [] } = useAccounts();
   const active = accounts.filter((a) => a.status === "active");
   const [accountId, setAccountId] = useState<number | null>(null);
   const [from, setFrom] = useState(todayISO(1));
   const [to, setTo] = useState(todayISO(7));
   const [visitors, setVisitors] = useState(1);
+  const [focusTarget, setFocusTarget] = useState<{ date: string; period: string } | null>(null);
+  const [spotlightSlot, setSpotlightSlot] = useState<string | null>(null);
+  const focusedTarget = `${focusTarget?.date ?? ""}|${focusTarget?.period ?? ""}`;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -26,10 +32,15 @@ export default function DashboardPage() {
     const queryFrom = params.get("date_from");
     const queryTo = params.get("date_to");
     const queryVisitors = Number(params.get("visitors"));
+    const focusDate = params.get("focus_date");
+    const focusPeriod = params.get("focus_period");
     if (Number.isInteger(queryAccountId) && queryAccountId > 0) setAccountId(queryAccountId);
     if (queryFrom && /^\d{4}-\d{2}-\d{2}$/.test(queryFrom)) setFrom(queryFrom);
     if (queryTo && /^\d{4}-\d{2}-\d{2}$/.test(queryTo)) setTo(queryTo);
     if (Number.isInteger(queryVisitors) && queryVisitors >= 1 && queryVisitors <= 10) setVisitors(queryVisitors);
+    if (focusDate && /^\d{4}-\d{2}-\d{2}$/.test(focusDate) && focusPeriod) {
+      setFocusTarget({ date: focusDate, period: focusPeriod });
+    }
   }, []);
 
   useEffect(() => {
@@ -39,6 +50,27 @@ export default function DashboardPage() {
   const slots = useSlots(accountId, from, to);
   const book = useBook();
   const open = (slots.data ?? []).filter((s) => s.capacity_left > 0 && s.capacity_left >= visitors);
+
+  useEffect(() => {
+    if (!focusTarget || slots.isLoading) return;
+    const match = open.find((slot) => slot.date === focusTarget.date && slot.period === focusTarget.period);
+    if (!match) return;
+    const key = `${match.date}|${match.period}`;
+    setSpotlightSlot(key);
+    document.getElementById(`timeline-${encodeURIComponent(key)}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+
+    const params = new URLSearchParams(window.location.search);
+    params.delete("focus_date");
+    params.delete("focus_period");
+    router.replace(`${pathname}${params.size ? `?${params.toString()}` : ""}#available-slots`, { scroll: false });
+    setFocusTarget(null);
+  }, [focusTarget, open, pathname, router, slots.isLoading]);
+
+  useEffect(() => {
+    if (!spotlightSlot) return;
+    const timer = window.setTimeout(() => setSpotlightSlot(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [spotlightSlot]);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -67,7 +99,11 @@ export default function DashboardPage() {
             ) : (
               <ul className="divide-y divide-border rounded-lg border border-border bg-card">
                 {open.map((s) => (
-                  <li key={s.id} className="flex items-center justify-between gap-3 p-4">
+                  <li
+                    id={`timeline-${encodeURIComponent(`${s.date}|${s.period}`)}`}
+                    key={s.id}
+                    className={`flex items-center justify-between gap-3 rounded-lg p-4 transition-all duration-500 ${spotlightSlot === `${s.date}|${s.period}` ? "bg-primary/10 ring-4 ring-primary shadow-[0_0_30px_rgba(20,64,58,0.4)]" : ""}`}
+                  >
                     <div><p className="font-medium">{fmtDate(s.date, locale)}</p><p className="text-sm text-muted-foreground">{t(PERIOD_AR[s.period] ?? s.period)} · {t("المتبقي")} {s.capacity_left.toLocaleString(locale)}</p></div>
                     <Button size="sm" disabled={book.isPending} onClick={() => accountId && book.mutate({ account_id: accountId, slot_id: s.id, date: s.date, period: s.period, visitors })}>{t("احجز")}</Button>
                   </li>

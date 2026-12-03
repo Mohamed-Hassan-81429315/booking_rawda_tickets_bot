@@ -315,6 +315,8 @@ const TRANSLATIONS: Partial<Record<Exclude<Locale, "ar">, Record<string, string>
     "إغلاق": "Close",
     "بطاقة التصريح": "Permit card",
     "الإشعارات": "Notifications",
+    "فتح الإشعار": "Open notification",
+    "التصريح المرتبط بالإشعار": "Permit linked to this notification",
     "تحديد الكل كمقروء": "Mark all as read",
     "حذف كل الإشعارات": "Delete all notifications",
     "حذف كل الإشعارات؟": "Delete all notifications?",
