@@ -264,6 +264,116 @@ def test_remaining_slot_capacity_is_persisted_and_shared_after_booking(
         assert inventory.capacity_left == 8
 
 
+def test_stale_provider_snapshot_does_not_restore_booked_capacity(
+    client, auth, active_account, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from app.core.config import get_settings
+    from app.services import booking_service
+    from app.services.providers import get_provider
+    from app.services.providers.base import Slot
+
+    d = date.today() + timedelta(days=10)
+    reported_capacity = [10]
+    monkeypatch.setattr(
+        get_provider().__class__,
+        "list_slots",
+        lambda self, token, date_from, date_to: [
+            Slot(f"{d}:morning", d, "morning", reported_capacity[0])
+        ],
+    )
+    settings = get_settings()
+    monkeypatch.setattr(
+        booking_service,
+        "get_settings",
+        lambda: SimpleNamespace(
+            provider="Official",
+            is_production=settings.is_production,
+            api_public_url=settings.api_public_url,
+        ),
+    )
+    params = {"account_id": active_account["id"], "date_from": d, "date_to": d}
+    initial = client.get(f"{P}/slots", params=params, headers=auth).json()
+    assert initial[0]["capacity_left"] == 10
+
+    response = client.post(
+        f"{P}/permits/book",
+        json={
+            "account_id": active_account["id"],
+            "slot_id": f"{d}:morning",
+            "date": str(d),
+            "period": "morning",
+            "visitors": 2,
+        },
+        headers=auth,
+    )
+    assert response.status_code == 201
+
+    refreshed = client.get(f"{P}/slots", params=params, headers=auth).json()
+    assert refreshed[0]["capacity_left"] == 8
+    with db_session() as db:
+        inventory = db.query(SlotInventory).filter_by(slot_date=d, slot_period="morning").one()
+        assert inventory.provider_capacity == 10
+        assert inventory.pending_booked == 2
+        assert inventory.capacity_left == 8
+
+    reported_capacity[0] = 8
+    refreshed_provider_capacity = client.get(f"{P}/slots", params=params, headers=auth).json()
+    assert refreshed_provider_capacity[0]["capacity_left"] == 8
+    with db_session() as db:
+        inventory = db.query(SlotInventory).filter_by(slot_date=d, slot_period="morning").one()
+        assert inventory.provider_capacity == 8
+        assert inventory.pending_booked == 0
+        assert inventory.capacity_left == 8
+
+
+def test_legacy_inventory_keeps_capacity_after_provider_sync(client, auth, active_account, monkeypatch):
+    from types import SimpleNamespace
+
+    from app.core.config import get_settings
+    from app.services import booking_service
+    from app.services.providers import get_provider
+    from app.services.providers.base import Slot
+
+    d = date.today() + timedelta(days=11)
+    slot = Slot(f"{d}:morning", d, "morning", 10)
+    monkeypatch.setattr(
+        get_provider().__class__,
+        "list_slots",
+        lambda self, token, date_from, date_to: [slot],
+    )
+    settings = get_settings()
+    monkeypatch.setattr(
+        booking_service,
+        "get_settings",
+        lambda: SimpleNamespace(
+            provider="Official",
+            is_production=settings.is_production,
+            api_public_url=settings.api_public_url,
+        ),
+    )
+    with db_session() as db:
+        db.add(
+            SlotInventory(
+                slot_date=d,
+                slot_period="morning",
+                capacity_left=8,
+            )
+        )
+        db.commit()
+
+    params = {"account_id": active_account["id"], "date_from": d, "date_to": d}
+    for _ in range(2):
+        response = client.get(f"{P}/slots", params=params, headers=auth)
+        assert response.json()[0]["capacity_left"] == 8
+    with db_session() as db:
+        inventory = db.query(SlotInventory).filter_by(slot_date=d, slot_period="morning").one()
+        assert inventory.provider_capacity == 10
+        assert inventory.pending_booked == 2
+        assert inventory.capacity_left == 8
+
+
 def test_booking_email_failure_does_not_hide_successful_booking(client, auth, active_account, monkeypatch):
     from app.services import mailer
     from app.services.errors import ProviderError

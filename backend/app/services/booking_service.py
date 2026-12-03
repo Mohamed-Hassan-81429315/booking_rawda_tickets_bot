@@ -24,7 +24,7 @@ def apply_slot_inventory(db: Session, slots: list[Slot]) -> list[Slot]:
     if not slots:
         return []
 
-    demo_provider = get_settings().provider == "Nusuk_Rawda"
+    nusuk_provider = get_settings().provider == "Nusuk_Rawda"
     out = []
     for slot in slots:
         inventory = db.scalar(
@@ -37,7 +37,7 @@ def apply_slot_inventory(db: Session, slots: list[Slot]) -> list[Slot]:
         )
         if inventory is None:
             already_booked = 0
-            if demo_provider:
+            if nusuk_provider:
                 already_booked = int(
                     db.scalar(
                         select(func.coalesce(func.sum(Permit.visitors), 0)).where(
@@ -51,11 +51,28 @@ def apply_slot_inventory(db: Session, slots: list[Slot]) -> list[Slot]:
                 slot_date=slot.date,
                 slot_period=slot.period,
                 capacity_left=max(0, slot.capacity_left - already_booked),
+                provider_capacity=None if nusuk_provider else slot.capacity_left,
             )
             db.add(inventory)
             db.flush()
-        elif not demo_provider:
-            inventory.capacity_left = slot.capacity_left
+        elif not nusuk_provider:
+            if inventory.provider_capacity is None:
+                inventory.provider_capacity = slot.capacity_left
+                inventory.pending_booked = max(
+                    inventory.pending_booked,
+                    slot.capacity_left - inventory.capacity_left,
+                )
+                inventory.capacity_left = max(
+                    0, slot.capacity_left - inventory.pending_booked
+                )
+            else:
+                if slot.capacity_left < inventory.provider_capacity:
+                    reflected = inventory.provider_capacity - slot.capacity_left
+                    inventory.pending_booked = max(0, inventory.pending_booked - reflected)
+                inventory.provider_capacity = slot.capacity_left
+                inventory.capacity_left = max(
+                    0, slot.capacity_left - inventory.pending_booked
+                )
 
         out.append(
             Slot(
@@ -86,6 +103,8 @@ def _decrement_slot_inventory(db: Session, slot: Slot, visitors: int) -> None:
         db.add(inventory)
         db.flush()
     inventory.capacity_left = max(0, inventory.capacity_left - visitors)
+    if inventory.provider_capacity is not None:
+        inventory.pending_booked += visitors
 
 
 def _send_booking_email(

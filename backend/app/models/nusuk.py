@@ -167,6 +167,8 @@ class SlotInventory(Base):
     slot_date: Mapped[date] = mapped_column(Date, index=True)
     slot_period: Mapped[str] = mapped_column(String(20))
     capacity_left: Mapped[int] = mapped_column(default=0)
+    provider_capacity: Mapped[int | None] = mapped_column(nullable=True)
+    pending_booked: Mapped[int] = mapped_column(default=0, server_default=text("0"))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
