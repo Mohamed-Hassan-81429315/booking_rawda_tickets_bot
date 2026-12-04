@@ -42,7 +42,7 @@ export function Showcase() {
     <section aria-label={t("نظرة عامة على المنصة")} className="mx-auto max-w-6xl px-5 pb-16 sm:pb-20">
       <figure>
         <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-lg">
-          <Image src={b.src} width={b.w} height={b.h} alt={t(b.alt)} sizes="(min-width: 1152px) 1104px, 100vw" className="h-auto w-full" />
+          <Image src={b.src} width={b.w} height={b.h} alt={t(b.alt)} sizes="(min-width: 1152px) 1104px, 100vw" className="h-auto w-full" unoptimized />
         </div>
         <figcaption className="mt-3 text-center text-xs text-muted-foreground">{t("صورة توضيحية ببيانات تجريبية")}</figcaption>
       </figure>
@@ -90,7 +90,7 @@ export function PermitPreview() {
           <div aria-hidden className="flex items-center gap-1.5 border-b border-border bg-muted px-4 py-2.5">
             <span className="h-2.5 w-2.5 rounded-full bg-red-400/80" /><span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" /><span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
           </div>
-          <Image src={p.src} width={p.w} height={p.h} alt={t(p.alt)} sizes="(min-width: 1024px) 560px, 100vw" className="h-auto w-full" />
+          <Image src={p.src} width={p.w} height={p.h} alt={t(p.alt)} sizes="(min-width: 1024px) 560px, 100vw" className="h-auto w-full" unoptimized />
         </div>
         <figcaption className="mt-3 text-center text-xs text-muted-foreground">{t("صورة توضيحية ببيانات تجريبية")}</figcaption>
       </figure>

@@ -41,7 +41,7 @@ export function Hero() {
 
         <figure className="animate-fade-up [animation-delay:120ms]">
           <div className="overflow-hidden rounded-2xl border border-white/15 bg-white shadow-2xl shadow-black/40 ring-4 ring-[hsl(39_62%_55%/.35)]">
-            <Image src={h.src} width={h.w} height={h.h} alt={h.alt} priority sizes="(min-width: 1024px) 560px, 100vw" className="h-auto w-full" />
+            <Image src={h.src} width={h.w} height={h.h} alt={h.alt} priority sizes="(min-width: 1024px) 560px, 100vw" className="h-auto w-full" unoptimized />
           </div>
           <figcaption className="mt-3 text-center text-xs text-white/60">{messages.preview}</figcaption>
         </figure>

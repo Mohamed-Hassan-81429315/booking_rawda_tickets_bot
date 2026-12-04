@@ -25,6 +25,10 @@ class OtpStore(ABC):
         """True if the caller may proceed now; False while still cooling down."""
 
     @abstractmethod
+    def clear_cooldown(self, key: str) -> None:
+        """Clear a cooldown after the protected operation succeeds."""
+
+    @abstractmethod
     def try_lock(self, key: str, ttl: int) -> str | None:
         """Return a lock ownership token, or None if another owner holds the lock."""
 
@@ -52,6 +56,9 @@ class RedisOtpStore(OtpStore):
 
     def cooldown(self, key: str, seconds: int) -> bool:
         return bool(self._r.set(f"cool:{key}", 1, nx=True, ex=seconds))
+
+    def clear_cooldown(self, key: str) -> None:
+        self._r.delete(f"cool:{key}")
 
     def try_lock(self, key: str, ttl: int) -> str | None:
         token = secrets.token_urlsafe(24)
@@ -110,6 +117,9 @@ class MemoryOtpStore(OtpStore):
             return False
         self._cool[key] = time.time() + seconds
         return True
+
+    def clear_cooldown(self, key: str) -> None:
+        self._cool.pop(key, None)
 
     def try_lock(self, key: str, ttl: int) -> str | None:
         now = time.time()

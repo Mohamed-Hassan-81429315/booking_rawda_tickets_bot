@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "redis-best-practices": {
+      "commit": "ad34af138c4c69e425b4a54aa862efa6aee31659",
+      "computedHash": "1b0a7af3ac13fea8d075265774514354c6b0f84b7b39931eac5ac9a2f0c76dd8",
+      "skillPath": "skills/redis-best-practices/SKILL.md",
+      "source": "upstash/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

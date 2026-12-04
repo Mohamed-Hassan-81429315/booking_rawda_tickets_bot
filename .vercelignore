@@ -1,0 +1,10 @@
+backend/.env
+backend/.venv
+backend/**/__pycache__
+backend/.pytest_cache
+backend/tests
+backend/test.db
+backend/celerybeat-schedule*
+backend/requirements-dev.txt
+test.db
+backend/requirements.txt.backup

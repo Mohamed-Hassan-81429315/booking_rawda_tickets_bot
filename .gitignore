@@ -24,3 +24,5 @@ celerybeat-schedule*
 
 # Local deployment backup
 vercel.json.backup
+.vercel
+.env*

@@ -46,6 +46,7 @@ def verify_login(db: Session, acc: NusukAccount, otp: str) -> list[int]:
         w.is_active = True
         w.last_error = None
     db.commit()
+    get_store().clear_cooldown(f"account-login:{acc.id}")
     return [w.id for w in paused]
 
 

@@ -1,3 +1,4 @@
+
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -16,7 +17,9 @@ app = FastAPI(
     docs_url=None if settings.is_production else "/docs",
     redoc_url=None,
     openapi_url=None if settings.is_production else "/openapi.json",
+    telemetry={"logs": False},
 )
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -28,17 +31,24 @@ app.add_middleware(
 
 @app.exception_handler(ServiceError)
 async def service_error_handler(_: Request, exc: ServiceError) -> JSONResponse:
-    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+    return JSONResponse(
+        {"detail": exc.detail},
+        status_code=exc.status_code,
+    )
 
 
 api = APIRouter(prefix="/api/v1")
+
 for r in (auth.router, accounts.router, watches.router, permits.router):
     api.include_router(r)
 
 
 @api.get("/meta", tags=["health"])
 def runtime_meta() -> dict[str, str | bool]:
-    return {"provider": settings.provider, "real": settings.provider == "Nusuk_Rawda"}
+    return {
+        "provider": settings.provider,
+        "real": settings.provider == "Nusuk_Rawda",
+    }
 
 
 app.include_router(api)
@@ -47,3 +57,4 @@ app.include_router(api)
 @app.get("/health", tags=["health"])
 def health() -> dict:
     return {"status": "ok"}
+
