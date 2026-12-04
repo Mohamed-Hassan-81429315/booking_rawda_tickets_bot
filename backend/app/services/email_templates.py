@@ -17,9 +17,11 @@ _DISCLAIMER = ""
 def _action_url(path: str) -> str | None:
     settings = get_settings()
     base_url = settings.frontend_url.rstrip("/")
-    if settings.is_production and not base_url.startswith("https://"):
-        return None
     return f"{base_url}{path}"
+
+# def _action_url(path: str) -> str:
+#     base_url = "https://nusuk-rawdah.vercel.app"
+#     return f"{base_url}{path}"
 
 
 def _render(
