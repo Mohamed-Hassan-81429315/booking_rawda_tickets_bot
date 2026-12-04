@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     secret_key: str
     fernet_key: str
     access_token_minutes: int = 60
-    cors_origins: list[str] = ["http://localhost:3000"]
+    cors_origins: list[str] = ["https://nusuk-rawdah.vercel.app"]
     allow_registration: bool = True
     provider: str = "Nusuk_Rawda"
     nusuk_api_base_url: str = ""
@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     frontend_url: str = "https://nusuk-rawdah.vercel.app"
     frontend_locale: str = ""  # e.g. "ar" when the site is served under /ar/...
     email_buttons: bool = True  # False = emails contain only the code, no buttons or links
-    api_public_url: str = "http://localhost:8000/api/v1"
+    api_public_url: str = "https://nusuk-rawdah.vercel.app"
     mail_host: str = ""
     mail_port: int = 587
     mail_username: str = ""
