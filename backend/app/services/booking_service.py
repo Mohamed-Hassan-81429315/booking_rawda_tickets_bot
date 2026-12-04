@@ -139,7 +139,7 @@ def _send_booking_email(
     download_url = None
 
     if qr_png and (
-        not settings.is_production
+         settings.is_production
         or settings.api_public_url.startswith("https://")
     ):
         token = create_permit_qr_download_token(
