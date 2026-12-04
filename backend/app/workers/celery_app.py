@@ -1,4 +1,3 @@
-
 import ssl
 
 from celery import Celery
@@ -33,4 +32,3 @@ celery_app.conf.update(
         }
     },
 )
-
