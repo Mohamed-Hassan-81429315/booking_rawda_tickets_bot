@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     reset_otp_ttl_seconds: int = 600
     reset_resend_seconds: int = 60
     frontend_url: str = "https://nusuk-rawdah.vercel.app"
+    frontend_locale: str = ""  # e.g. "ar" when the site is served under /ar/...
+    email_buttons: bool = True  # False = emails contain only the code, no buttons or links
     api_public_url: str = "http://localhost:8000/api/v1"
     mail_host: str = ""
     mail_port: int = 587
