@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     otp_ttl_seconds: int = 300
     reset_otp_ttl_seconds: int = 600
     reset_resend_seconds: int = 60
-    frontend_url: str = "http://localhost:3000"
+    frontend_url: str = "https://nusuk-rawdah.vercel.app"
     api_public_url: str = "http://localhost:8000/api/v1"
     mail_host: str = ""
     mail_port: int = 587
