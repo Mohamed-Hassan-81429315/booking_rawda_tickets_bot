@@ -14,14 +14,14 @@ _GREEN, _GOLD = "#0b4f3c", "#c9a24d"
 _DISCLAIMER = ""
 
 
-def _action_url(path: str) -> str | None:
-    settings = get_settings()
-    base_url = settings.frontend_url.rstrip("/")
-    return f"{base_url}{path}"
-
-# def _action_url(path: str) -> str:
-#     base_url = "https://nusuk-rawdah.vercel.app"
+# def _action_url(path: str) -> str | None:
+#     settings = get_settings()
+#     base_url = settings.frontend_url.rstrip("/")
 #     return f"{base_url}{path}"
+
+def _action_url(path: str) -> str:
+    base_url = "https://nusuk-rawdah.vercel.app"
+    return f"{base_url}{path}"
 
 
 def _render(
