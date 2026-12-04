@@ -2,6 +2,8 @@ from html import escape
 from urllib.parse import quote
 
 from app.core.config import get_settings
+import logging
+log = logging.getLogger(__name__)
 
 BRAND_AR = "حجز الروضة الشريفة"
 BRAND_EN = "Booking Rawda"
@@ -121,7 +123,19 @@ def session_otp_email(name: str, code: str, minutes: int, account_id: int | None
 
 
 def reset_otp_email(name: str, email: str, code: str, minutes: int) -> tuple[str, str, str]:
+    settings = get_settings()
+
     path = f"/forgot-password?email={quote(email, safe='')}#code={quote(code, safe='')}"
+    action_url = _action_url(path)
+
+    log.info(
+        "PASSWORD_RESET_URL_DIAGNOSTIC env=%s production=%s frontend_url=%s action_url=%s",
+        settings.env,
+        settings.is_production,
+        settings.frontend_url,
+        action_url,
+    )
+
     return _render(
         subject=f"[الروضة الشريفة] إعادة تعيين كلمة المرور - {BRAND_EN}",
         recipient_name=name,
@@ -129,7 +143,7 @@ def reset_otp_email(name: str, email: str, code: str, minutes: int) -> tuple[str
         code=code,
         minutes=minutes,
         reason="تصلك هذه الرسالة لأنه طُلب إعادة تعيين كلمة المرور. إذا لم تطلب ذلك، فتجاهلها وستبقى كلمة مرورك كما هي.",
-        action_url=_action_url(path),
+        action_url=action_url,
         action_label="متابعة إعادة تعيين كلمة المرور",
     )
 
