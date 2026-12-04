@@ -1,11 +1,4 @@
-import logging
-from urllib.parse import urlsplit
 from html import escape
-from urllib.parse import quote
-
-from app.core.config import get_settings
-
-log = logging.getLogger(__name__)
 
 BRAND_AR = "حجز الروضة الشريفة"
 BRAND_EN = "Booking Rawda"
@@ -13,15 +6,15 @@ _FONT = "Tahoma,'Segoe UI',Arial,sans-serif"
 _GREEN, _GOLD = "#0b4f3c", "#c9a24d"
 _DISCLAIMER = ""
 
+_PERIODS = {
+    "morning": "صباحًا",
+    "afternoon": "ظهرًا",
+    "evening": "مساءً",
+}
 
-# def _action_url(path: str) -> str | None:
-#     settings = get_settings()
-#     base_url = settings.frontend_url.rstrip("/")
-#     return f"{base_url}{path}"
-
-def _action_url(path: str) -> str:
-    base_url = "https://nusuk-rawdah.vercel.app"
-    return f"{base_url}{path}"
+# NOTE: these emails contain no buttons and no links. Parameters such as `account_id`,
+# `download_url` and `action_url` are still accepted so existing callers keep working,
+# but they are intentionally ignored.
 
 
 def _render(
@@ -32,33 +25,19 @@ def _render(
     code: str,
     minutes: int,
     reason: str,
-    action_url: str | None,
-    action_label: str,
 ) -> tuple[str, str, str]:
     title = "رمز التحقق الخاص بك"
     greeting = f"مرحبًا {recipient_name.strip() or 'عميلنا الكريم'}،"
-    action_text = f"\n{action_label}:\n{action_url}\n" if action_url else ""
     text = (
         f"{greeting}\n\n{intro}\n\n"
         "رمز التحقق:\n"
         f"{code}\n\n"
         f"ينتهي هذا الرمز خلال {minutes} دقائق، ويُستخدم مرة واحدة فقط.\n"
-        "لا تشارك الرمز أو رابط التحقق مع أي شخص. لن نطلب منك إرساله إلينا.\n"
-        f"{action_text}\n"
+        "لا تشارك رمز التحقق مع أي شخص. لن نطلب منك إرساله إلينا.\n\n"
         f"{reason}\n\n"
         f"مع تحياتنا،\nفريق {BRAND_EN}\n\n"
         f"{_DISCLAIMER}\n"
     )
-    action_button = ""
-    if action_url:
-        action_button = f"""
-  <tr><td align="center" style="padding:24px 24px 8px;">
-    <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-      <td align="center" bgcolor="{_GREEN}" style="border-radius:8px;">
-        <a href="{escape(action_url, quote=True)}" target="_self" style="display:inline-block;padding:13px 28px;border:1px solid {_GREEN};border-radius:8px;color:#ffffff;font-family:{_FONT};font-size:16px;font-weight:bold;line-height:1.4;text-decoration:none;">{escape(action_label)}</a>
-      </td>
-    </tr></table>
-  </td></tr>"""
     html = f"""<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -88,10 +67,9 @@ def _render(
           ينتهي الرمز خلال <b>{minutes} دقائق</b>، ويُستخدم مرة واحدة فقط.
         </td></tr>
         <tr><td align="center" style="padding:4px 28px 0;font-size:13px;line-height:1.8;color:#65736c;">
-          لا تشارك رمز التحقق أو رابط التحقق مع أي شخص.
+          لا تشارك رمز التحقق مع أي شخص.
         </td></tr>
-        {action_button}
-        <tr><td align="center" style="padding:16px 32px 0;font-size:13px;line-height:1.8;color:#58665f;">{escape(reason)}</td></tr>
+        <tr><td align="center" style="padding:22px 32px 0;font-size:13px;line-height:1.8;color:#58665f;">{escape(reason)}</td></tr>
         <tr><td align="center" style="padding:22px 28px 0;">
           <div style="width:100%;max-width:500px;border-top:1px solid {_GOLD};font-size:0;line-height:0;">&nbsp;</div>
         </td></tr>
@@ -110,10 +88,6 @@ def _render(
 
 
 def session_otp_email(name: str, code: str, minutes: int, account_id: int | None = None) -> tuple[str, str, str]:
-    action_url = None
-    if account_id is not None:
-        path = f"/accounts#account={account_id}&code={quote(code, safe='')}"
-        action_url = _action_url(path)
     return _render(
         subject=f"[الروضة الشريفة] رمز التحقق لحساب نسك - {BRAND_EN}",
         recipient_name=name,
@@ -121,8 +95,6 @@ def session_otp_email(name: str, code: str, minutes: int, account_id: int | None
         code=code,
         minutes=minutes,
         reason="تصلك هذه الرسالة لأنه طُلب رمز تحقق لربط حساب. إذا لم تطلب ذلك، فتجاهل الرسالة؛ لن يتغير شيء في حسابك.",
-        action_url=action_url,
-        action_label="متابعة التحقق",
     )
 
 
@@ -132,28 +104,6 @@ def reset_otp_email(
     code: str,
     minutes: int,
 ) -> tuple[str, str, str]:
-
-    settings = get_settings()
-
-    path = (
-        f"/forgot-password"
-        f"?email={quote(email, safe='')}"
-        f"#code={quote(code, safe='')}"
-    )
-
-    action_url = _action_url(path)
-
-    # Safe diagnostics: never log the email address or OTP.
-    action_host = urlsplit(action_url).netloc if action_url else None
-
-    log.info(
-        "PASSWORD_RESET_URL_DIAGNOSTIC env=%s production=%s frontend_url=%s action_host=%s",
-        settings.env,
-        settings.is_production,
-        settings.frontend_url,
-        action_host,
-    )
-
     return _render(
         subject=f"[الروضة الشريفة] إعادة تعيين كلمة المرور - {BRAND_EN}",
         recipient_name=name,
@@ -161,8 +111,6 @@ def reset_otp_email(
         code=code,
         minutes=minutes,
         reason="تصلك هذه الرسالة لأنه طُلب إعادة تعيين كلمة المرور. إذا لم تطلب ذلك، فتجاهلها وستبقى كلمة مرورك كما هي.",
-        action_url=action_url,
-        action_label="متابعة إعادة تعيين كلمة المرور",
     )
 
 
@@ -177,26 +125,17 @@ def booking_confirmation_email(
     is_real: bool,
     download_url: str | None = None,
 ) -> tuple[str, str, str]:
-    period_name = {
-        "morning": "صباحًا",
-        "afternoon": "ظهرًا",
-        "evening": "مساءً",
-    }.get(period, period)
+    period_name = _PERIODS.get(period, period)
     title = "تم تسجيل الحجز بنجاح"
     subject = f"[{BRAND_AR}] تأكيد الحجز"
     if is_real:
-        notice = "احنفظ به  و أظهره عند الدخول."
+        notice = "احتفظ به وأظهره عند الدخول."
     else:
         notice = "احتفظ ببيانات الحجز، واتبع تعليمات الجهة التي أصدرت التصريح عند الزيارة."
-    if has_qr and download_url:
-        qr_text = "رمز QR مرفق أدناه، ويمكن تنزيل صورة التصريح من الزر."
-    elif has_qr:
+    if has_qr:
         qr_text = "رمز QR مرفق أدناه."
     else:
         qr_text = "لم يتوفر رمز QR في البريد؛ راجع صفحة التصاريح في التطبيق."
-    action_url = _action_url("/permits")
-    action_text = f"\nعرض التصاريح:\n{action_url}\n" if action_url else ""
-    download_text = f"\nتنزيل صورة التصريح:\n{download_url}\n" if download_url else ""
     text = (
         f"مرحبًا {name.strip() or 'عميلنا الكريم'}،\n\n"
         f"{title}\n\n"
@@ -207,8 +146,6 @@ def booking_confirmation_email(
         f"الموقع: الروضة الشريفة، المسجد النبوي، المدينة المنورة\n\n"
         f"{qr_text}\n\n"
         f"{notice}\n\n"
-        f"{action_text}\n"
-        f"{download_text}\n"
         f"{_DISCLAIMER}\n"
     )
     qr_markup = (
@@ -217,16 +154,6 @@ def booking_confirmation_email(
         if has_qr
         else ""
     )
-    action_button = ""
-    if action_url:
-        action_button = f"""
-        <tr><td align="center" style="padding:22px 24px;">
-          <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-            <td bgcolor="{_GREEN}" style="border-radius:8px;">
-              <a href="{escape(action_url, quote=True)}" style="display:inline-block;padding:13px 26px;border:1px solid {_GREEN};border-radius:8px;color:#ffffff;font-family:{_FONT};font-size:15px;font-weight:bold;text-decoration:none;">عرض التصاريح</a>
-            </td>
-          </tr></table>
-        </td></tr>"""
     real_notice = ""
     if is_real:
         real_notice = f"""
@@ -234,16 +161,6 @@ def booking_confirmation_email(
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:500px;">
             <tr><td align="center" style="padding:12px 16px;background:#fff3dc;border:1px solid #e8c77d;border-radius:8px;color:#684c12;font-size:13px;font-weight:bold;line-height:1.7;">{escape(notice)}</td></tr>
           </table>
-        </td></tr>"""
-    download_button = ""
-    if download_url and has_qr:
-        download_button = f"""
-        <tr><td align="center" style="padding:0 24px 12px;">
-          <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-            <td bgcolor="#ffffff" style="border:1px solid {_GREEN};border-radius:8px;">
-              <a href="{escape(download_url, quote=True)}" style="display:inline-block;padding:12px 24px;border-radius:8px;color:{_GREEN};font-family:{_FONT};font-size:15px;font-weight:bold;text-decoration:none;">تنزيل صورة التصريح</a>
-            </td>
-          </tr></table>
         </td></tr>"""
     html = f"""<!doctype html>
 <html lang="ar" dir="rtl">
@@ -275,9 +192,7 @@ def booking_confirmation_email(
             </td></tr>
           </table>
         </td></tr>
-        {download_button}
-        {action_button}
-        <tr><td align="center" style="padding:0 28px 20px;font-size:12px;line-height:1.8;color:#65736c;">{escape(notice)}</td></tr>
+        <tr><td align="center" style="padding:20px 28px 20px;font-size:12px;line-height:1.8;color:#65736c;">{escape(notice)}</td></tr>
         <tr><td align="center" bgcolor="#f0f3f1" style="padding:14px 20px;background:#f0f3f1;border-radius:0 0 11px 11px;font-size:11px;line-height:1.8;color:#65736c;">{escape(_DISCLAIMER)}</td></tr>
       </table>
     </td></tr>
@@ -291,49 +206,31 @@ def slot_availability_email(
     *,
     name: str,
     slots: list[tuple[str, str, int]],
-    action_url: str | None,
+    action_url: str | None = None,
 ) -> tuple[str, str, str]:
-    period_names = {
-        "morning": "صباحًا",
-        "afternoon": "ظهرًا",
-        "evening": "مساءً",
-    }
     count = len(slots)
     noun = "موعد متاح" if count == 1 else "مواعيد متاحة"
     subject = f"[{BRAND_AR}] {count} {noun}"
     greeting = f"مرحبًا {name.strip() or 'عميلنا الكريم'}،"
     rows = [
         f"""
-        <tr class="timeline-row">
+        <tr>
           <td style="padding:12px 14px;border-bottom:1px solid #e1e9e4;font-size:14px;color:#20312b;">
             <b dir="ltr">{escape(slot_date)}</b>
-            <span style="color:#65736c;"> · {escape(period_names.get(period, period))} · المتبقي {capacity_left}</span>
+            <span style="color:#65736c;"> · {escape(_PERIODS.get(period, period))} · المتبقي {capacity_left}</span>
           </td>
         </tr>"""
         for slot_date, period, capacity_left in slots
     ]
-    slot_lines = [
-        f"- {slot_date} · {period_names.get(period, period)} · المتبقي {capacity_left}"
+    slot_text = "\n".join(
+        f"- {slot_date} · {_PERIODS.get(period, period)} · المتبقي {capacity_left}"
         for slot_date, period, capacity_left in slots
-    ]
-    slot_text = "\n".join(slot_lines)
-    action_button = ""
-    action_text = ""
-    if action_url:
-        action_text = f"\nمشاهدة جميع المواعيد:\n{action_url}\n"
-        action_button = f"""
-        <tr><td align="center" style="padding:22px 24px;">
-          <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-            <td bgcolor="{_GREEN}" style="border-radius:8px;">
-              <a href="{escape(action_url, quote=True)}" style="display:inline-block;padding:13px 26px;border:1px solid {_GREEN};border-radius:8px;color:#ffffff;font-family:{_FONT};font-size:15px;font-weight:bold;text-decoration:none;">مشاهدة جميع المواعيد</a>
-            </td>
-          </tr></table>
-        </td></tr>"""
+    )
     text = (
         f"{greeting}\n\n"
         f"عُثر على {count} {noun} تطابق مراقبتك:\n\n"
-        f"{slot_text}\n"
-        f"{action_text}\n"
+        f"{slot_text}\n\n"
+        "يمكنك مشاهدة جميع المواعيد من صفحة المواعيد في التطبيق.\n\n"
         f"فريق {BRAND_EN}\n"
     )
     html = f"""<!doctype html>
@@ -351,7 +248,7 @@ def slot_availability_email(
         <tr><td style="padding:0 24px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border:1px solid #e1e9e4;border-radius:10px;">{''.join(rows)}</table>
         </td></tr>
-        {action_button}
+        <tr><td align="center" style="padding:18px 24px 22px;font-size:13px;line-height:1.8;color:#65736c;">يمكنك مشاهدة جميع المواعيد من صفحة المواعيد في التطبيق.</td></tr>
         <tr><td align="center" bgcolor="#f0f3f1" style="padding:14px 20px;background:#f0f3f1;border-radius:0 0 11px 11px;font-size:11px;line-height:1.8;color:#65736c;">فريق {escape(BRAND_EN)}</td></tr>
       </table>
     </td></tr>
