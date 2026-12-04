@@ -1,8 +1,10 @@
+import logging
+from urllib.parse import urlsplit
 from html import escape
 from urllib.parse import quote
 
 from app.core.config import get_settings
-import logging
+
 log = logging.getLogger(__name__)
 
 BRAND_AR = "حجز الروضة الشريفة"
@@ -122,18 +124,32 @@ def session_otp_email(name: str, code: str, minutes: int, account_id: int | None
     )
 
 
-def reset_otp_email(name: str, email: str, code: str, minutes: int) -> tuple[str, str, str]:
+def reset_otp_email(
+    name: str,
+    email: str,
+    code: str,
+    minutes: int,
+) -> tuple[str, str, str]:
+
     settings = get_settings()
 
-    path = f"/forgot-password?email={quote(email, safe='')}#code={quote(code, safe='')}"
+    path = (
+        f"/forgot-password"
+        f"?email={quote(email, safe='')}"
+        f"#code={quote(code, safe='')}"
+    )
+
     action_url = _action_url(path)
 
+    # Safe diagnostics: never log the email address or OTP.
+    action_host = urlsplit(action_url).netloc if action_url else None
+
     log.info(
-        "PASSWORD_RESET_URL_DIAGNOSTIC env=%s production=%s frontend_url=%s action_url=%s",
+        "PASSWORD_RESET_URL_DIAGNOSTIC env=%s production=%s frontend_url=%s action_host=%s",
         settings.env,
         settings.is_production,
         settings.frontend_url,
-        action_url,
+        action_host,
     )
 
     return _render(
