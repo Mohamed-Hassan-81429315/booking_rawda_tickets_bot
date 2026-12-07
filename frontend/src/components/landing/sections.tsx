@@ -55,7 +55,7 @@ export function HowItWorks() {
   return (
     <section id="how" className="border-y border-border bg-muted/50">
       <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
-        <Heading eyebrow={t("كيف تعمل")} title={t("خمس خطوات من إضافة الحساب إلى استلام التصريح")} />
+        <Heading eyebrow={t("كيف تعمل")} title={t("خمس خطوات لاستخدام المنصة ومراجعة النتيجة")} />
         <ol className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
           {STEPS.map((s, i) => (
             <li key={s.title} className="relative rounded-xl border border-border bg-card p-5 text-center shadow-sm">
