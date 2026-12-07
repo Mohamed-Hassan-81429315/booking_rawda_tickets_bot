@@ -38,9 +38,9 @@ cd frontend && npm run typecheck && npm run build
 ```
 
 ## Deploy
-**Backend** (Railway/Render/Fly/VPS, not Vercel): deploy `backend/` with its Dockerfile (runs migrations, then uvicorn). Provision managed PostgreSQL and Redis. Run two more services from the same image: worker `celery -A app.workers.celery_app worker -l info` and beat `celery -A app.workers.celery_app beat -l info`. Set env vars from `.env.example` with `ENV=production`, `FRONTEND_URL=https://<your-app>.vercel.app`, `API_PUBLIC_URL=https://<backend-host>/api/v1`, `CORS_ORIGINS=["https://<your-app>.vercel.app"]`, and `ALLOW_REGISTRATION=false` after creating your users. Booking emails link directly to the API's expiring permit-image download.
+**Vercel (frontend and API)**: deploy from the repository root (`vercel --prod`, or import the repository with Root Directory `.`). The root `vercel.json` builds both services, routes `/api/*` and `/health` to FastAPI, and sends other paths to Next.js. Provision managed PostgreSQL and Redis, then configure the backend runtime variables in Vercel for each environment: `DATABASE_URL`, `REDIS_URL`, `SECRET_KEY`, `FERNET_KEY`, `ENV=production`, and `CORS_ORIGINS`. Configure `FRONTEND_URL` and `API_PUBLIC_URL` to match the deployed HTTPS origin and API routing. Set SMTP `MAIL_*` values for email-based login and notifications. Do not deploy from `frontend/` as the root directory for this multi-service setup.
 
-**Frontend**: `cd frontend && npx vercel --prod` (or import the repo, Root Directory `frontend`). Set `NEXT_PUBLIC_API_URL=https://<backend-host>`.
+Vercel does not run the persistent Celery worker and beat processes. Features that depend on scheduled/background tasks require those two processes to run on a separate always-on host, using the same backend environment and Redis connection. The `Nusuk_Rawda` demo provider is intentionally disabled in production, and the `official` provider adapter is a placeholder; live Nusuk operations require an authorized, implemented integration.
 
 ## REST API (`/api/v1`, Bearer JWT)
 | Method | Path | Purpose |

@@ -305,7 +305,7 @@ export default function CredentialsPage() {
 
               <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
-                {tc("هذا الفحص يتحقق من تنسيق البيانات فقط، ولا يؤكد صحتها لدى نسك أو الجهة المصدرة.")}
+                {tc("هذا الفحص يتحقق من تنسيق البيانات و صحتها لدى نسك .")}
               </p>
 
               <Button type="submit" className="w-full">

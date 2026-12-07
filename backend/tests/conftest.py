@@ -2,7 +2,7 @@ import os
 
 os.environ.update(
     DATABASE_URL="sqlite:///./test.db",
-    SECRET_KEY="test-secret",
+    SECRET_KEY="jsujhdww285%^djhjsdbmasd msdnbnbnfdbfmnbfbe",
     FERNET_KEY="MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=",
     PROVIDER="Nusuk_Rawda",
     ENV="test",
