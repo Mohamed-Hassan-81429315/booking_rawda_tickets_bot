@@ -253,7 +253,7 @@ def slot_availability_email(
     greeting = f"مرحبًا {name.strip() or 'عميلنا الكريم'}،"
     rows = [
         f"""
-        <tr>
+        <tr class="timeline-row">
           <td style="padding:12px 14px;border-bottom:1px solid #e1e9e4;font-size:14px;color:#20312b;">
             <b dir="ltr">{escape(slot_date)}</b>
             <span style="color:#65736c;"> · {escape(_PERIODS.get(period, period))} · المتبقي {capacity_left}</span>

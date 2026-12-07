@@ -22,11 +22,13 @@ const LOCALIZED_ROUTES = new Set([
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const [_, firstSegment] = pathname.split("/");
-  const countryCode =
-    request.headers.get("x-vercel-ip-country") ?? request.headers.get("cf-ipcountry");
-  const detectedCountry = ISO_COUNTRY_CODES.find(
-    (code) => code === countryCode?.trim().toUpperCase(),
-  );
+  const countryCode = [
+    request.headers.get("x-vercel-ip-country"),
+    request.headers.get("cf-ipcountry"),
+  ]
+    .map((value) => value?.trim().toUpperCase())
+    .find((value) => value && ISO_COUNTRY_CODES.some((code) => code === value));
+  const detectedCountry = ISO_COUNTRY_CODES.find((code) => code === countryCode);
   let locale: Locale;
 
   if (isLocale(firstSegment)) {
