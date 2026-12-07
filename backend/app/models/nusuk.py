@@ -133,7 +133,6 @@ class Permit(Base):
         String(20), default="Nusuk_Rawda"
     )
 
-    # Original provider-issued QR data. Never replace with random data.
     qr_png: Mapped[bytes | None] = mapped_column(
         LargeBinary, nullable=True
     )
