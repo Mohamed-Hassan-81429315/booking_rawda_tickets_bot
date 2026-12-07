@@ -1,23 +1,26 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { FileCheck2 } from "lucide-react";
 import { BrandPanel } from "@/components/brand-panel";
 import { ErrorText } from "@/components/error-text";
 import { SiteHeader } from "@/components/landing/site-header";
 import { PasswordInput } from "@/components/password-input";
 import { SubmitButton } from "@/components/submit-button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useRedirectIfAuthed } from "@/hooks/use-auth-redirect";
 import { api } from "@/lib/api";
 import { EMAIL_RE } from "@/lib/password";
+import { CREDENTIALS_EMAIL_STORAGE_KEY } from "@/lib/credentials";
 import { useAuth } from "@/store/auth";
-import { useLocale } from "@/lib/locale";
+import { translateCredentials, useLocale } from "@/lib/locale";
 
 export default function LoginPage() {
   useRedirectIfAuthed();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const setToken = useAuth((s) => s.setToken);
   const [email, setEmail] = useState("");
@@ -26,6 +29,11 @@ export default function LoginPage() {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [shake, setShake] = useState(false);
+
+  useEffect(() => {
+    const savedEmail = window.sessionStorage.getItem(CREDENTIALS_EMAIL_STORAGE_KEY);
+    if (savedEmail !== null) setEmail(savedEmail);
+  }, []);
 
   const emailBad = touched && email !== "" && !EMAIL_RE.test(email);
 
@@ -72,6 +80,15 @@ export default function LoginPage() {
             </div>
             <ErrorText error={error} />
             <SubmitButton busy={busy} className="w-full">{busy ? t("جارٍ الدخول…") : t("تسجيل الدخول")}</SubmitButton>
+            <Button asChild variant="outline" className="w-full">
+              <Link
+                href={`/${locale}/login/credentials`}
+                onClick={() => window.sessionStorage.setItem(CREDENTIALS_EMAIL_STORAGE_KEY, email)}
+              >
+                <FileCheck2 className="h-4 w-4" aria-hidden />
+                {translateCredentials(locale, "تسجيل الدخول بالبيانات") ?? t("تسجيل الدخول بالبيانات")}
+              </Link>
+            </Button>
           </form>
           <p className="mt-6 text-sm text-muted-foreground">
             {t("ليس لديك حساب؟")}{" "}

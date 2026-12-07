@@ -1,0 +1,351 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, BadgeCheck, CircleX, FileCheck2, Search, ShieldCheck } from "lucide-react";
+import { BrandPanel } from "@/components/brand-panel";
+import { SiteHeader } from "@/components/landing/site-header";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { countryFlagEmoji, ISO_COUNTRY_CODES } from "@/lib/countries";
+import { translateCredentials, useLocale } from "@/lib/locale";
+
+type ValidationResult = "accepted" | "refused";
+
+function toWesternDigits(value: string) {
+  return value.replace(/[٠-٩۰-۹]/g, (digit) =>
+    String.fromCharCode(digit.charCodeAt(0) >= 0x06f0 ? digit.charCodeAt(0) - 0x06f0 + 48 : digit.charCodeAt(0) - 0x0660 + 48),
+  );
+}
+
+function normalizeCountryText(value: string, locale: string) {
+  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase(locale);
+}
+
+export default function CredentialsPage() {
+  const { t, locale } = useLocale();
+  const tc = (source: string) => translateCredentials(locale, source) ?? t(source);
+  const [passportNumber, setPassportNumber] = useState("");
+  const [visaNumber, setVisaNumber] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [country, setCountry] = useState("");
+  const [countryQuery, setCountryQuery] = useState("");
+  const [countryListOpen, setCountryListOpen] = useState(false);
+  const [activeCountryIndex, setActiveCountryIndex] = useState(-1);
+  const [countryNames, setCountryNames] = useState<Record<string, string>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [result, setResult] = useState<ValidationResult | null>(null);
+
+  useEffect(() => {
+    const displayNames = new Intl.DisplayNames([locale], { type: "region" });
+    setCountryNames(Object.fromEntries(
+      ISO_COUNTRY_CODES.map((code) => [code, displayNames.of(code) ?? code]),
+    ));
+  }, [locale]);
+
+  useEffect(() => {
+    const cookie = document.cookie
+      .split(";")
+      .map((part) => part.trim())
+      .find((part) => part.startsWith("site-country="));
+    const detectedCountry = cookie?.slice("site-country=".length).toUpperCase();
+    if (detectedCountry && ISO_COUNTRY_CODES.some((code) => code === detectedCountry)) {
+      setCountry((current) => current || detectedCountry);
+    }
+  }, []);
+
+  const countries = useMemo(() => {
+    const options = ISO_COUNTRY_CODES.map((code) => ({ code, name: countryNames[code] ?? code }));
+    return Object.keys(countryNames).length
+      ? options.sort((a, b) => a.name.localeCompare(b.name, locale))
+      : options;
+  }, [countryNames, locale]);
+  const normalizedCountryQuery = normalizeCountryText(countryQuery, locale);
+  const filteredCountries = useMemo(
+    () => countries.filter(({ code, name }) =>
+      normalizeCountryText(name, locale).includes(normalizedCountryQuery) ||
+      code.toLowerCase().includes(normalizedCountryQuery),
+    ),
+    [countries, locale, normalizedCountryQuery],
+  );
+  const selectedCountry = countries.find(({ code }) => code === country);
+  const activeCountry = filteredCountries[activeCountryIndex];
+  const countryInputValue = selectedCountry
+    ? `${countryFlagEmoji(selectedCountry.code)} ${selectedCountry.name}`
+    : countryQuery;
+  const normalizedPassportNumber = passportNumber.trim().toUpperCase();
+  const normalizedVisaNumber = toWesternDigits(visaNumber.trim());
+  const normalizedName = fullName.trim().normalize("NFC");
+  const passportValid = /^[A-Z0-9]{6,20}$/.test(normalizedPassportNumber);
+  const visaValid = /^\d{6,20}$/.test(normalizedVisaNumber);
+  const nameValid =
+    normalizedName.length <= 100 &&
+    /^[\p{L}\p{M}\s.'’\-]+$/u.test(normalizedName) &&
+    (normalizedName.match(/\p{L}/gu)?.length ?? 0) >= 2;
+  const countryValid = ISO_COUNTRY_CODES.some((code) => code === country);
+  const passportError = submitted && !passportValid;
+  const visaError = submitted && !visaValid;
+  const nameError = submitted && !nameValid;
+  const countryError = submitted && !countryValid;
+
+  function validateCredentials(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitted(true);
+    setResult(passportValid && visaValid && nameValid && countryValid ? "accepted" : "refused");
+  }
+
+  function chooseCountry(code: string) {
+    setCountry(code);
+    setCountryQuery("");
+    setCountryListOpen(false);
+    setActiveCountryIndex(-1);
+    setResult(null);
+  }
+
+  function handleCountryKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "ArrowDown" && filteredCountries.length > 0) {
+      event.preventDefault();
+      setCountryListOpen(true);
+      setActiveCountryIndex((index) => Math.min(index + 1, filteredCountries.length - 1));
+    } else if (event.key === "ArrowUp" && filteredCountries.length > 0) {
+      event.preventDefault();
+      setCountryListOpen(true);
+      setActiveCountryIndex((index) => index <= 0 ? filteredCountries.length - 1 : index - 1);
+    } else if (event.key === "Enter" && countryListOpen && filteredCountries.length > 0) {
+      event.preventDefault();
+      chooseCountry(filteredCountries[Math.max(activeCountryIndex, 0)].code);
+    } else if (event.key === "Escape") {
+      setCountryListOpen(false);
+      setActiveCountryIndex(-1);
+    }
+  }
+
+  return (
+    <>
+      <SiteHeader />
+      <main className="grid min-h-[calc(100vh-4.5rem)] lg:grid-cols-2">
+        <BrandPanel
+          title={tc("بيانات واضحة، وخطوة تحقق واحدة.")}
+          text={tc("أدخل بيانات جواز السفر والتأشيرة والاسم والدولة لمراجعة تنسيقها قبل المتابعة.")}
+        />
+        <section className="relative flex items-center justify-center px-5 py-10">
+          <div className="animate-fade-up w-full max-w-lg">
+            <Link
+              href={`/${locale}/login`}
+              className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <ArrowRight className="h-4 w-4 rtl:rotate-0 ltr:rotate-180" aria-hidden />
+              {tc("العودة إلى تسجيل الدخول بالبريد الإلكتروني وكلمة المرور")}
+            </Link>
+
+            <div className="mb-6 flex items-start gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <FileCheck2 className="h-6 w-6" aria-hidden />
+              </span>
+              <div>
+                <h1 className="mb-1 text-2xl font-bold sm:text-3xl">{tc("التحقق من بيانات المعتمر")}</h1>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {tc("أدخل رقم جواز السفر ورقم التأشيرة واسم المعتمر والدولة كما تظهر في مستنداتك.")}
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={validateCredentials} noValidate className="space-y-5 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-7">
+              <div className="space-y-1.5">
+                <Label htmlFor="passport-number">{tc("رقم جواز السفر")}</Label>
+                <Input
+                  id="passport-number"
+                  dir="ltr"
+                  className="text-start uppercase tracking-wide"
+                  autoComplete="off"
+                  maxLength={20}
+                  value={passportNumber}
+                  onChange={(event) => {
+                    setPassportNumber(event.target.value);
+                    setResult(null);
+                  }}
+                  aria-invalid={passportError}
+                  aria-describedby={passportError ? "passport-error" : undefined}
+                  placeholder={tc("أدخل رقم الجواز")}
+                  required
+                />
+                {passportError && (
+                  <p id="passport-error" className="text-xs text-destructive">
+                    {tc("أدخل رقم جواز من 6 إلى 20 حرفًا أو رقمًا إنجليزيًا دون مسافات.")}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="visa-number">{tc("رقم التأشيرة")}</Label>
+                <Input
+                  id="visa-number"
+                  dir="ltr"
+                  className="text-start tracking-wide"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={20}
+                  value={visaNumber}
+                  onChange={(event) => {
+                    setVisaNumber(event.target.value);
+                    setResult(null);
+                  }}
+                  aria-invalid={visaError}
+                  aria-describedby={visaError ? "visa-error" : undefined}
+                  placeholder={tc("أدخل رقم التأشيرة")}
+                  required
+                />
+                {visaError && (
+                  <p id="visa-error" className="text-xs text-destructive">
+                    {tc("أدخل رقم تأشيرة مكوّنًا من 6 إلى 20 رقمًا.")}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="full-name">{tc("اسم المعتمر")}</Label>
+                <Input
+                  id="full-name"
+                  autoComplete="name"
+                  maxLength={100}
+                  value={fullName}
+                  onChange={(event) => {
+                    setFullName(event.target.value);
+                    setResult(null);
+                  }}
+                  aria-invalid={nameError}
+                  aria-describedby={nameError ? "full-name-error" : undefined}
+                  placeholder={tc("أدخل الاسم الكامل")}
+                  required
+                />
+                {nameError && (
+                  <p id="full-name-error" className="text-xs text-destructive">
+                    {tc("أدخل اسمًا صحيحًا يتكون من حرفين على الأقل.")}
+                  </p>
+                )}
+              </div>
+
+              <div
+                className="relative space-y-1.5"
+                onBlur={(event) => {
+                  const nextFocus = event.relatedTarget;
+                  if (!(nextFocus instanceof Node) || !event.currentTarget.contains(nextFocus)) {
+                  setCountryListOpen(false);
+                  setActiveCountryIndex(-1);
+                  }
+                }}
+              >
+                <Label htmlFor="country">{tc("الدولة")}</Label>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                  <Input
+                  id="country"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded={countryListOpen}
+                  aria-controls="country-options"
+                  aria-activedescendant={countryListOpen && activeCountry ? `country-option-${activeCountry.code}` : undefined}
+                  autoComplete="off"
+                  className="ps-10"
+                  value={countryInputValue}
+                  onFocus={() => setCountryListOpen(true)}
+                  onChange={(event) => {
+                    setCountry("");
+                    setCountryQuery(event.target.value);
+                    setCountryListOpen(true);
+                    setActiveCountryIndex(0);
+                    setResult(null);
+                  }}
+                  onKeyDown={handleCountryKeyDown}
+                  aria-invalid={countryError}
+                  aria-describedby={countryError ? "country-error" : undefined}
+                  placeholder={tc("ابحث عن الدولة أو رمز الدولة")}
+                  required
+                  />
+                </div>
+                {countryListOpen && (
+                  <div
+                  id="country-options"
+                  role="listbox"
+                  aria-label={tc("الدولة")}
+                  className="thin-scroll absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-md border border-border bg-card p-1 shadow-lg"
+                  >
+                  {filteredCountries.map(({ code, name }, index) => (
+                    <button
+                      key={code}
+                      id={`country-option-${code}`}
+                      type="button"
+                      role="option"
+                      aria-selected={country === code}
+                      className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-start text-sm transition-colors ${
+                        activeCountryIndex === index ? "bg-muted" : "hover:bg-muted"
+                      }`}
+                      onMouseEnter={() => setActiveCountryIndex(index)}
+                      onClick={() => chooseCountry(code)}
+                    >
+                      <span aria-hidden>{countryFlagEmoji(code)}</span>
+                      <span className="flex-1">{name}</span>
+                      <span dir="ltr" className="text-xs text-muted-foreground">{code}</span>
+                    </button>
+                  ))}
+                  {filteredCountries.length === 0 && (
+                    <p role="option" aria-disabled="true" className="px-3 py-2 text-sm text-muted-foreground">
+                      {tc("لا توجد دول مطابقة.")}
+                    </p>
+                  )}
+                  </div>
+                )}
+                {countryError && (
+                  <p id="country-error" className="text-xs text-destructive">
+                    {tc("اختر دولة من القائمة.")}
+                  </p>
+                )}
+              </div>
+
+              <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+                {tc("هذا الفحص يتحقق من تنسيق البيانات فقط، ولا يؤكد صحتها لدى نسك أو الجهة المصدرة.")}
+              </p>
+
+              <Button type="submit" className="w-full">
+                {tc("تحقق من البيانات")}
+              </Button>
+
+              <p className="text-center text-sm">
+                <Link href={`/${locale}/register`} className="font-medium text-primary underline-offset-4 hover:underline">
+                  {tc("إنشاء حساب جديد")}
+                </Link>
+              </p>
+
+              {result && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className={`animate-slide-in flex items-start gap-3 rounded-xl border p-4 ${
+                    result === "accepted"
+                      ? "border-primary/30 bg-primary/5 text-primary"
+                      : "border-destructive/30 bg-destructive/5 text-destructive"
+                  }`}
+                >
+                  {result === "accepted" ? (
+                    <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+                  ) : (
+                    <CircleX className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+                  )}
+                  <div>
+                    <p className="font-semibold">
+                      {result === "accepted"
+                        ? tc("تم التحقق من تنسيق البيانات وقبولها")
+                        : tc("تم التحقق من البيانات ورفضها")}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </form>
+          </div>
+        </section>
+      </main>
+    </>
+  );
+}
