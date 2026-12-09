@@ -40,7 +40,7 @@ cd frontend && npm run typecheck && npm run build
 ## Deploy
 **Vercel (frontend and API)**: deploy from the repository root (`vercel --prod`, or import the repository with Root Directory `.`). The root `vercel.json` builds both services, routes `/api/*` and `/health` to FastAPI, and sends other paths to Next.js. Provision managed PostgreSQL and Redis, then configure the backend runtime variables in Vercel for each environment: `DATABASE_URL`, `REDIS_URL`, `SECRET_KEY`, `FERNET_KEY`, `ENV=production`, and `CORS_ORIGINS`. Configure `FRONTEND_URL` and `API_PUBLIC_URL` to match the deployed HTTPS origin and API routing. Set SMTP `MAIL_*` values for email-based login and notifications. Do not deploy from `frontend/` as the root directory for this multi-service setup.
 
-Vercel does not run the persistent Celery worker and beat processes. Features that depend on scheduled/background tasks require those two processes to run on a separate always-on host, using the same backend environment and Redis connection. The `Nusuk_Rawda` demo provider is intentionally disabled in production, and the `official` provider adapter is a placeholder; live Nusuk operations require an authorized, implemented integration.
+Vercel does not run the persistent Celery worker and beat processes. Features that depend on scheduled/background tasks require those two processes to run on a separate always-on host, using the same backend environment and Redis connection. The `https://services.nusuk.sa/nusuk-svc` demo provider is intentionally disabled in production, and the `official` provider adapter is a placeholder; live Nusuk operations require an authorized, implemented integration.
 
 ## REST API (`/api/v1`, Bearer JWT)
 | Method | Path | Purpose |

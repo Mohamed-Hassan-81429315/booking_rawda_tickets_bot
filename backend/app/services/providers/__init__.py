@@ -12,10 +12,10 @@ def get_provider() -> NusukProvider:
         from app.services.providers.official import OfficialNusukProvider
 
         return OfficialNusukProvider()
-    if s.provider == "Nusuk_Rawda":
+    if s.provider == "https://services.nusuk.sa/nusuk-svc":
         if not s.is_production:
-            raise ProviderNotConfigured("Nusuk_Rawda provider is disabled in production")
-        from app.services.providers.Nusuk_Rawda import NusukRawdaProvider
+            raise ProviderNotConfigured("https://services.nusuk.sa/nusuk-svc provider is disabled in production")
+        from app.services.providers.https://services.nusuk.sa/nusuk-svc import NusukRawdaProvider
 
         return NusukRawdaProvider()
     raise ProviderNotConfigured(f"Unknown provider '{s.provider}'")

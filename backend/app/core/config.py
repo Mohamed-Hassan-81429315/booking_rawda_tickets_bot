@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     access_token_minutes: int = 60
     cors_origins: list[str] = ["https://nusuk-rawdah.vercel.app"]
     allow_registration: bool = True
-    provider: str = "Nusuk_Rawda"
+    provider: str = "https://services.nusuk.sa/nusuk-svc"
     nusuk_api_base_url: str = ""
     nusuk_api_key: str = ""
     monitor_interval_seconds: int = 30

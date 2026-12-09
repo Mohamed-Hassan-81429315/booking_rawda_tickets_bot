@@ -4,7 +4,7 @@ os.environ.update(
     DATABASE_URL="sqlite:///./test.db",
     SECRET_KEY="jsujhdww285%^djhjsdbmasd msdnbnbnfdbfmnbfbe",
     FERNET_KEY="MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=",
-    PROVIDER="Nusuk_Rawda",
+    PROVIDER="https://services.nusuk.sa/nusuk-svc",
     ENV="test",
     MAIL_HOST="smtp.test",
     MAIL_PORT="587",

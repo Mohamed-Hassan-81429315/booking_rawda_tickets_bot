@@ -47,7 +47,7 @@ for r in (auth.router, accounts.router, watches.router, permits.router):
 def runtime_meta() -> dict[str, str | bool]:
     return {
         "provider": settings.provider,
-        "real": settings.provider == "Nusuk_Rawda",
+        "real": settings.provider == "https://services.nusuk.sa/nusuk-svc",
     }
 
 

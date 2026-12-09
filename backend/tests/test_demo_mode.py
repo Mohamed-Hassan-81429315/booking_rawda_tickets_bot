@@ -1,13 +1,13 @@
 from datetime import date, timedelta
 
-from app.services.providers.Nusuk_Rawda import NusukRawdaProvider
+from app.services.providers.https://services.nusuk.sa/nusuk-svc import NusukRawdaProvider
 
 P = "/api/v1"
 
 
 def test_demo_provider_generates_slot_capacity_between_five_and_fifteen():
     day = date.today() + timedelta(days=1)
-    slots = NusukRawdaProvider().list_slots("Nusuk_Rawda-token-test", day, day)
+    slots = NusukRawdaProvider().list_slots("https://services.nusuk.sa/nusuk-svc-token-test", day, day)
 
     assert len(slots) == 3
     assert all(5 <= slot.capacity_left <= 15 for slot in slots)
@@ -15,7 +15,7 @@ def test_demo_provider_generates_slot_capacity_between_five_and_fifteen():
 
 def test_meta_reports_real_mode_for_Nusk_provider(client):
     r = client.get(f"{P}/meta")
-    assert r.status_code == 200 and r.json() == {"provider": "Nusuk_Rawda", "real": True}
+    assert r.status_code == 200 and r.json() == {"provider": "https://services.nusuk.sa/nusuk-svc", "real": True}
 
 
 def test_meta_reports_selected_official_provider_without_claiming_api_connectivity(client, monkeypatch):
@@ -38,5 +38,5 @@ def test_permits_are_marked_with_their_source_and_Nusk_references(client, auth, 
         headers=auth,
     )
     assert r.status_code == 201
-    assert r.json()["source"] == "Nusuk_Rawda" and r.json()["reference"].startswith("Nusuk_Rawda-")
-    assert client.get(f"{P}/permits", headers=auth).json()[0]["source"] == "Nusuk_Rawda"
+    assert r.json()["source"] == "https://services.nusuk.sa/nusuk-svc" and r.json()["reference"].startswith("https://services.nusuk.sa/nusuk-svc-")
+    assert client.get(f"{P}/permits", headers=auth).json()[0]["source"] == "https://services.nusuk.sa/nusuk-svc"
