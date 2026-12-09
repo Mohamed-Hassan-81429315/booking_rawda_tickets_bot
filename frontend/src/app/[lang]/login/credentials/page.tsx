@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, BadgeCheck, CircleX, FileCheck2, Search, ShieldCheck } from "lucide-react";
 import { BrandPanel } from "@/components/brand-panel";
 import { SiteHeader } from "@/components/landing/site-header";
@@ -10,13 +11,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { countryFlagEmoji, ISO_COUNTRY_CODES } from "@/lib/countries";
 import { translateCredentials, useLocale } from "@/lib/locale";
+import { useAuth } from "@/store/auth";
 
 type ValidationResult = "accepted" | "refused";
 
-function toWesternDigits(value: string) {
-  return value.replace(/[٠-٩۰-۹]/g, (digit) =>
-    String.fromCharCode(digit.charCodeAt(0) >= 0x06f0 ? digit.charCodeAt(0) - 0x06f0 + 48 : digit.charCodeAt(0) - 0x0660 + 48),
-  );
+function normalizeDocumentNumber(value: string) {
+  return value
+    .trim()
+    .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)));
 }
 
 function normalizeCountryText(value: string, locale: string) {
@@ -25,7 +28,10 @@ function normalizeCountryText(value: string, locale: string) {
 
 export default function CredentialsPage() {
   const { t, locale } = useLocale();
+  const router = useRouter();
+  const token = useAuth((state) => state.token);
   const tc = (source: string) => translateCredentials(locale, source) ?? t(source);
+  const confirmationDialog = useRef<HTMLDialogElement>(null);
   const [passportNumber, setPassportNumber] = useState("");
   const [visaNumber, setVisaNumber] = useState("");
   const [fullName, setFullName] = useState("");
@@ -36,6 +42,14 @@ export default function CredentialsPage() {
   const [countryNames, setCountryNames] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
   const [result, setResult] = useState<ValidationResult | null>(null);
+  const [continueDialogOpen, setContinueDialogOpen] = useState(false);
+
+  useEffect(() => {
+    const dialog = confirmationDialog.current;
+    if (!dialog) return;
+    if (continueDialogOpen && !dialog.open) dialog.showModal();
+    if (!continueDialogOpen && dialog.open) dialog.close();
+  }, [continueDialogOpen]);
 
   useEffect(() => {
     const displayNames = new Intl.DisplayNames([locale], { type: "region" });
@@ -74,11 +88,11 @@ export default function CredentialsPage() {
   const countryInputValue = selectedCountry
     ? `${countryFlagEmoji(selectedCountry.code)} ${selectedCountry.name}`
     : countryQuery;
-  const normalizedPassportNumber = passportNumber.trim().toUpperCase();
-  const normalizedVisaNumber = toWesternDigits(visaNumber.trim());
+  const normalizedPassportNumber = normalizeDocumentNumber(passportNumber);
+  const normalizedVisaNumber = normalizeDocumentNumber(visaNumber);
   const normalizedName = fullName.trim().normalize("NFC");
-  const passportValid = /^[A-Z0-9]{6,20}$/.test(normalizedPassportNumber);
-  const visaValid = /^\d{6,20}$/.test(normalizedVisaNumber);
+  const passportValid = /^[A-Za-z0-9]{5,20}$/.test(normalizedPassportNumber);
+  const visaValid = /^[A-Za-z0-9/-]{4,25}$/.test(normalizedVisaNumber);
   const nameValid =
     normalizedName.length <= 100 &&
     /^[\p{L}\p{M}\s.'’\-]+$/u.test(normalizedName) &&
@@ -92,7 +106,16 @@ export default function CredentialsPage() {
   function validateCredentials(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitted(true);
-    setResult(passportValid && visaValid && nameValid && countryValid ? "accepted" : "refused");
+    const accepted = passportValid && visaValid && nameValid && countryValid;
+    setResult(accepted ? "accepted" : "refused");
+    if (accepted) {
+      setContinueDialogOpen(true);
+    }
+  }
+
+  function continueToWatches() {
+    setContinueDialogOpen(false);
+    router.push(token ? `/${locale}/watches` : `/${locale}/login`);
   }
 
   function chooseCountry(code: string) {
@@ -172,7 +195,7 @@ export default function CredentialsPage() {
                 />
                 {passportError && (
                   <p id="passport-error" className="text-xs text-destructive">
-                    {tc("أدخل رقم جواز من 6 إلى 20 حرفًا أو رقمًا إنجليزيًا دون مسافات.")}
+                    {tc("أدخل رقم جواز من 5 إلى 20 حرفًا أو رقمًا إنجليزيًا دون مسافات.")}
                   </p>
                 )}
               </div>
@@ -183,9 +206,8 @@ export default function CredentialsPage() {
                   id="visa-number"
                   dir="ltr"
                   className="text-start tracking-wide"
-                  inputMode="numeric"
                   autoComplete="off"
-                  maxLength={20}
+                  maxLength={25}
                   value={visaNumber}
                   onChange={(event) => {
                     setVisaNumber(event.target.value);
@@ -198,7 +220,7 @@ export default function CredentialsPage() {
                 />
                 {visaError && (
                   <p id="visa-error" className="text-xs text-destructive">
-                    {tc("أدخل رقم تأشيرة مكوّنًا من 6 إلى 20 رقمًا.")}
+                    {tc("أدخل رقم تأشيرة من 4 إلى 25 حرفًا أو رقمًا إنجليزيًا أو / أو -.")}
                   </p>
                 )}
               </div>
@@ -305,7 +327,7 @@ export default function CredentialsPage() {
 
               <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
-                {tc("هذا الفحص يتحقق من تنسيق البيانات و صحتها لدى نسك .")}
+                {tc("هذا الفحص يتحقق من تنسيق البيانات و صحتها لدى نسك.")}
               </p>
 
               <Button type="submit" className="w-full">
@@ -346,6 +368,38 @@ export default function CredentialsPage() {
           </div>
         </section>
       </main>
+      <dialog
+        ref={confirmationDialog}
+        aria-labelledby="format-check-title"
+        aria-describedby="format-check-description"
+        onCancel={(event) => {
+          event.preventDefault();
+          setContinueDialogOpen(false);
+        }}
+        onClick={(event) => {
+          if (event.target === confirmationDialog.current) setContinueDialogOpen(false);
+        }}
+        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border bg-card p-0 text-foreground shadow-xl backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
+      >
+        {continueDialogOpen && (
+          <div className="animate-fade-up p-6">
+            <div className="mb-4 grid h-11 w-11 place-items-center rounded-full bg-primary/10 text-primary">
+              <BadgeCheck className="h-5 w-5" aria-hidden />
+            </div>
+            <h2 id="format-check-title" className="text-lg font-semibold">
+              {tc("اكتمل فحص تنسيق البيانات")}
+            </h2>
+            <p id="format-check-description" className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              {tc("تم فحص تنسيق بياناتك و تم التحقق منها لدى نسك. يمكنك المتابعة لإنشاء مراقبة تحدد عدد الزوار والفترة المناسبة للحجز.")}
+            </p>
+            <div className="mt-6 flex justify-end">
+              <Button autoFocus onClick={continueToWatches}>
+              {tc("متابعة لإضافة مراقبة")}
+              </Button>
+            </div>
+          </div>
+        )}
+      </dialog>
     </>
   );
 }
