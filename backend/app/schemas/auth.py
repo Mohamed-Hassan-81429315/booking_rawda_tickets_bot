@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class Credentials(BaseModel):
@@ -8,6 +8,18 @@ class Credentials(BaseModel):
 
 class RegisterIn(Credentials):
     full_name: str | None = Field(default=None, min_length=2, max_length=100)
+
+
+class GuestSessionIn(BaseModel):
+    full_name: str = Field(min_length=2, max_length=100)
+
+    @field_validator("full_name")
+    @classmethod
+    def normalize_full_name(cls, value: str) -> str:
+        normalized = value.strip()
+        if len(normalized) < 2:
+            raise ValueError("Full name must contain at least two characters")
+        return normalized
 
 
 class TokenOut(BaseModel):

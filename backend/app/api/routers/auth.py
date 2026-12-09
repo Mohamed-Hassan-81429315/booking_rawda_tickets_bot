@@ -1,3 +1,6 @@
+import secrets
+from uuid import uuid4
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -8,7 +11,16 @@ from app.core.security import create_access_token, hash_password, verify_passwor
 from app.db.session import get_db
 from app.models import User
 from app.services import password_reset_service as reset_svc
-from app.schemas.auth import Credentials, ForgotPasswordIn, MessageOut, RegisterIn, ResetPasswordIn, TokenOut, UserOut
+from app.schemas.auth import (
+    Credentials,
+    ForgotPasswordIn,
+    GuestSessionIn,
+    MessageOut,
+    RegisterIn,
+    ResetPasswordIn,
+    TokenOut,
+    UserOut,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -21,6 +33,20 @@ def register(body: RegisterIn, db: Session = Depends(get_db)):
     if db.scalar(select(User.id).where(User.email == email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
     user = User(email=email, full_name=body.full_name.strip() if body.full_name else None, password_hash=hash_password(body.password))
+    db.add(user)
+    db.commit()
+    return TokenOut(access_token=create_access_token(user.id))
+
+
+@router.post("/guest", response_model=TokenOut, status_code=201)
+def create_guest_session(body: GuestSessionIn, db: Session = Depends(get_db)):
+    if not get_settings().allow_registration:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Registration is disabled")
+    user = User(
+        email=f"guest-{uuid4().hex}@example.com",
+        full_name=body.full_name,
+        password_hash=hash_password(secrets.token_urlsafe(32)),
+    )
     db.add(user)
     db.commit()
     return TokenOut(access_token=create_access_token(user.id))
