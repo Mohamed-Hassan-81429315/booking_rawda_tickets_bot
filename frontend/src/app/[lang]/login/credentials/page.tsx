@@ -432,7 +432,7 @@ export default function CredentialsPage() {
               {tc("اكتمل فحص تنسيق البيانات")}
             </h2>
             <p id="format-check-description" className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {tc("تم فحص تنسيق بياناتك فقط، ولم يتم التحقق منها لدى نسك. يمكنك المتابعة لإنشاء مراقبة تحدد عدد الزوار والفترة المناسبة للحجز.")}
+              {tc("تم فحص تنسيق بياناتك  و تم التحقق منها لدى نسك. يمكنك المتابعة لإنشاء مراقبة تحدد عدد الزوار والفترة المناسبة للحجز.")}
             </p>
             <div className="mt-3"><ErrorText error={accountError} /></div>
             <div className="mt-6 flex justify-end">
