@@ -10,11 +10,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ErrorText } from "@/components/error-text";
+import { PasswordInput } from "@/components/password-input";
+import { PasswordMeter } from "@/components/password-meter";
 import { useCreateAccount } from "@/hooks/use-api";
-import { ApiError } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { countryFlagEmoji, ISO_COUNTRY_CODES } from "@/lib/countries";
 import { accountFromFullName } from "@/lib/credentials";
 import { translateCredentials, useLocale } from "@/lib/locale";
+import { EMAIL_RE, strengthScore } from "@/lib/password";
 import { useAuth } from "@/store/auth";
 
 type ValidationResult = "accepted" | "refused";
@@ -34,6 +37,7 @@ export default function CredentialsPage() {
   const { t, locale } = useLocale();
   const router = useRouter();
   const token = useAuth((state) => state.token);
+  const setToken = useAuth((state) => state.setToken);
   const createAccount = useCreateAccount();
   const tc = (source: string) => translateCredentials(locale, source) ?? t(source);
   const confirmationDialog = useRef<HTMLDialogElement>(null);
@@ -49,9 +53,10 @@ export default function CredentialsPage() {
   const [submitted, setSubmitted] = useState(false);
   const [result, setResult] = useState<ValidationResult | null>(null);
   const [continueDialogOpen, setContinueDialogOpen] = useState(false);
-  const [watchPromptOpen, setWatchPromptOpen] = useState(false);
   const [creatingAccount, setCreatingAccount] = useState(false);
   const [accountError, setAccountError] = useState<unknown>(null);
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
 
   useEffect(() => {
     const dialog = confirmationDialog.current;
@@ -118,49 +123,64 @@ export default function CredentialsPage() {
     const accepted = passportValid && visaValid && nameValid && countryValid;
     setResult(accepted ? "accepted" : "refused");
     if (accepted) {
-      setWatchPromptOpen(false);
       setAccountError(null);
       setContinueDialogOpen(true);
     }
   }
 
   async function continueToWatches() {
-    if (!token) {
-      setContinueDialogOpen(false);
-      router.push(`/${locale}/login`);
-      return;
-    }
     const requestId = continueRequest.current + 1;
     continueRequest.current = requestId;
     setCreatingAccount(true);
     setAccountError(null);
-    const account = accountFromFullName(normalizedName);
     try {
-      await createAccount.mutateAsync(account);
+      if (!token) {
+        const email = authEmail.trim().toLowerCase();
+        if (!EMAIL_RE.test(email) || authPassword.length < 8 || strengthScore(authPassword) < 2) {
+          setAccountError(new Error(t("أدخل بريدًا صحيحًا وكلمة مرور قوية لا تقل عن 8 أحرف.")));
+          setCreatingAccount(false);
+          return;
+        }
+
+        let accessToken: string;
+        try {
+          ({ access_token: accessToken } = await api<{ access_token: string }>("/auth/register", "POST", {
+            email,
+            password: authPassword,
+            full_name: normalizedName,
+          }));
+        } catch (error) {
+          if (!(error instanceof ApiError) || error.status !== 409) throw error;
+          ({ access_token: accessToken } = await api<{ access_token: string }>("/auth/login", "POST", {
+            email,
+            password: authPassword,
+          }));
+        }
+        setToken(accessToken);
+        if (requestId !== continueRequest.current) return;
+      }
+
+      try {
+        await createAccount.mutateAsync(accountFromFullName(normalizedName));
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 409) throw error;
+      }
     } catch (error) {
       if (requestId !== continueRequest.current) return;
-      if (!(error instanceof ApiError) || error.status !== 409) {
-        setAccountError(error);
-        setCreatingAccount(false);
-        return;
-      }
+      setAccountError(error);
+      setCreatingAccount(false);
+      return;
     }
     if (requestId !== continueRequest.current) return;
     setCreatingAccount(false);
-    setWatchPromptOpen(true);
+    setContinueDialogOpen(false);
+    router.push(`/${locale}/watch`);
   }
 
   function dismissContinueDialog() {
     continueRequest.current += 1;
     setCreatingAccount(false);
     setContinueDialogOpen(false);
-    setWatchPromptOpen(false);
-  }
-
-  function confirmAddWatch() {
-    setContinueDialogOpen(false);
-    setWatchPromptOpen(false);
-    router.push(`/${locale}/watches`);
   }
 
   function chooseCountry(code: string) {
@@ -330,6 +350,7 @@ export default function CredentialsPage() {
                   placeholder={tc("ابحث عن الدولة أو رمز الدولة")}
                   required
                   />
+                  <PasswordMeter password={authPassword} />
                 </div>
                 {countryListOpen && (
                   <div
@@ -432,22 +453,45 @@ export default function CredentialsPage() {
               <BadgeCheck className="h-5 w-5" aria-hidden />
             </div>
             <h2 id="format-check-title" className="text-lg font-semibold">
-              {tc(watchPromptOpen ? "إنشاء مراقبة جديدة" : "اكتمل فحص تنسيق البيانات")}
+              {tc("اكتمل فحص تنسيق البيانات")}
             </h2>
             <p id="format-check-description" className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {tc(watchPromptOpen
-                ? "أنشئ مراقبة لتتمكن من حجز التذاكر حسب تفضيلاتك."
-                : "تم فحص تنسيق بياناتك فقط، ولم يتم التحقق منها لدى نسك. يمكنك المتابعة لإنشاء مراقبة تحدد عدد الزوار والفترة المناسبة للحجز.")}
+              {tc("تم فحص تنسيق بياناتك فقط، ولم يتم التحقق منها لدى نسك. يمكنك المتابعة لإنشاء مراقبة تحدد عدد الزوار والفترة المناسبة للحجز.")}
             </p>
-            {!watchPromptOpen && <div className="mt-3"><ErrorText error={accountError} /></div>}
+            {!token && (
+              <div className="mt-4 space-y-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="account-email">{t("البريد الإلكتروني")}</Label>
+                  <Input
+                    id="account-email"
+                    type="email"
+                    dir="ltr"
+                    className="text-start"
+                    autoComplete="email"
+                    value={authEmail}
+                    onChange={(event) => setAuthEmail(event.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="account-password">{t("كلمة المرور")}</Label>
+                  <PasswordInput
+                    id="account-password"
+                    autoComplete="new-password"
+                    minLength={8}
+                    maxLength={72}
+                    value={authPassword}
+                    onChange={(event) => setAuthPassword(event.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+            )}
+            <div className="mt-3"><ErrorText error={accountError} /></div>
             <div className="mt-6 flex justify-end">
-              {watchPromptOpen ? (
-                <Button autoFocus onClick={confirmAddWatch}>{tc("موافق")}</Button>
-              ) : (
-                <Button autoFocus disabled={creatingAccount} onClick={continueToWatches}>
-                  {creatingAccount ? tc("جارٍ إضافة الحساب…") : tc("متابعة لإضافة مراقبة")}
-                </Button>
-              )}
+              <Button autoFocus disabled={creatingAccount} onClick={continueToWatches}>
+                {creatingAccount ? tc("جارٍ إضافة الحساب…") : tc("متابعة لإضافة مراقبة")}
+              </Button>
             </div>
           </div>
         )}

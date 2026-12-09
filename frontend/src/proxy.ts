@@ -16,6 +16,7 @@ const LOCALIZED_ROUTES = new Set([
   "permit-download",
   "permits",
   "register",
+  "watch",
   "watches",
 ]);
 
