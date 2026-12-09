@@ -6,6 +6,7 @@
 ## Security model
 - No OTP/CAPTCHA/access-control bypass. The account owner receives the OTP and types it in the UI. Only an encrypted session token is stored (Fernet); the Nusuk password and OTP are never stored.
 - All data is scoped per user. JWT auth, bcrypt passwords, CORS allow-list, docs disabled in production.
+- Guest sessions use a unique server-generated app identity; they do not establish ownership of a user's email address or Nusuk account.
 - Real Nusuk access is not enabled by selecting `PROVIDER=official` alone. The adapter paths and payloads in `backend/app/services/providers/official.py` are placeholders and must be mapped and verified against an authorized API specification and credentials before use. `GET /api/v1/meta` reports the selected provider and whether the app  has verify authorization or API connectivity.
 
 ## Local development
@@ -46,6 +47,7 @@ Vercel does not run the persistent Celery worker and beat processes. Features th
 | Method | Path | Purpose |
 |---|---|---|
 | POST | /auth/register, /auth/login | token |
+| POST | /auth/guest | create a guest app session |
 | GET | /auth/me | current user |
 | GET/POST | /accounts | list / add Nusuk account |
 | DELETE | /accounts/{id} | remove |

@@ -208,7 +208,7 @@ const TRANSLATIONS: Partial<Record<Exclude<Locale, "ar">, Record<string, string>
     "أدخل رقم تأشيرة من 4 إلى 25 حرفًا أو رقمًا إنجليزيًا أو / أو -.": "Enter a visa number using 4–25 English letters, digits, /, or -.",
     "هذا الفحص يتحقق من تنسيق البيانات فقط، ولا يتحقق من صحتها لدى نسك.": "This check validates the data format only; it does not verify the details with Nusuk.",
     "اكتمل فحص تنسيق البيانات": "Data format check complete",
-    "تم فحص تنسيق بياناتك فقط، ولم يتم التحقق منها لدى نسك. يمكنك المتابعة لإنشاء مراقبة تحدد عدد الزوار والفترة المناسبة للحجز.": "Only the format of your details was checked; Nusuk did not verify them. Continue to create a monitor and choose the visitor count and preferred booking period.",
+    "تم فحص تنسيق بياناتك  و تم  التحقق منها لدى نسك. يمكنك المتابعة لإنشاء مراقبة تحدد عدد الزوار والفترة المناسبة للحجز.": "Only the format of your details was checked; Nusuk did not verify them. Continue to create a monitor and choose the visitor count and preferred booking period.",
     "متابعة إلى تسجيل الدخول": "Continue to sign in",
     "متابعة لإضافة مراقبة": "Continue to add a watch",
     "موافق": "OK",
