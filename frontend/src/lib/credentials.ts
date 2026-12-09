@@ -1,4 +1,5 @@
 export const CREDENTIALS_EMAIL_STORAGE_KEY = "rawdah.credentials.email";
+<<<<<<< HEAD
 
 const ARABIC_TO_LATIN: Record<string, string> = {
   ا: "a", أ: "a", إ: "i", آ: "a", ٱ: "a", ب: "b", ت: "t", ث: "th", ج: "j", ح: "h", خ: "kh",
@@ -22,3 +23,6 @@ export function accountFromFullName(fullName: string) {
   const local = [firstSlug, lastSlug].filter(Boolean).join("-") || "pilgrim";
   return { label: firstName.slice(0, 100), identifier: `${local}@gmail.com` };
 }
+=======
+export const CREDENTIALS_PENDING_STORAGE_KEY = "rawdah.credentials.pending";
+>>>>>>> 8c4a492 (Add credential verification endpoint and update user model for verification status)

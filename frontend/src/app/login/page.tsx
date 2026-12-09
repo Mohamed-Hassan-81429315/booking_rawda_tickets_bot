@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { useRedirectIfAuthed } from "@/hooks/use-auth-redirect";
 import { api } from "@/lib/api";
 import { EMAIL_RE } from "@/lib/password";
-import { CREDENTIALS_EMAIL_STORAGE_KEY } from "@/lib/credentials";
+import { CREDENTIALS_EMAIL_STORAGE_KEY, CREDENTIALS_PENDING_STORAGE_KEY } from "@/lib/credentials";
 import { useAuth } from "@/store/auth";
 import { translateCredentials, useLocale } from "@/lib/locale";
 
@@ -45,6 +45,11 @@ export default function LoginPage() {
     try {
       const r = await api<{ access_token: string }>("/auth/login", "POST", { email, password });
       setToken(r.access_token);
+      const pending = window.sessionStorage.getItem(CREDENTIALS_PENDING_STORAGE_KEY);
+      if (pending) {
+        window.sessionStorage.removeItem(CREDENTIALS_PENDING_STORAGE_KEY);
+        try { await api("/auth/verify-credentials", "POST", JSON.parse(pending)); } catch {}
+      }
       router.replace("/dashboard");
     } catch (err) {
       setError(err);

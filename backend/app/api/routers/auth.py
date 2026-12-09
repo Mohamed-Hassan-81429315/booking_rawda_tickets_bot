@@ -11,6 +11,7 @@ from app.core.security import create_access_token, hash_password, verify_passwor
 from app.db.session import get_db
 from app.models import User
 from app.services import password_reset_service as reset_svc
+
 from app.schemas.auth import (
     Credentials,
     ForgotPasswordIn,
@@ -21,6 +22,7 @@ from app.schemas.auth import (
     TokenOut,
     UserOut,
 )
+from app.schemas.auth import Credentials, ForgotPasswordIn, MessageOut, RegisterIn, ResetPasswordIn, TokenOut, UserOut, VerifyCredentialsIn
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -62,6 +64,16 @@ def login(body: Credentials, db: Session = Depends(get_db)):
 
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(current_user)):
+    return user
+
+
+@router.post("/verify-credentials", response_model=UserOut)
+def verify_credentials(body: VerifyCredentialsIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    # Reached only after the credentials (passport/visa) form passed; the document data is not stored.
+    if not user.is_verified:
+        user.is_verified = True
+        db.commit()
+        db.refresh(user)
     return user
 
 
