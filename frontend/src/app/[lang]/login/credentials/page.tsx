@@ -16,7 +16,6 @@ import { countryFlagEmoji, ISO_COUNTRY_CODES } from "@/lib/countries";
 import { accountFromFullName } from "@/lib/credentials";
 import { translateCredentials, useLocale } from "@/lib/locale";
 import { useAuth } from "@/store/auth";
-import { api } from "@/lib/api";
 
 type ValidationResult = "accepted" | "refused";
 
@@ -36,10 +35,7 @@ export default function CredentialsPage() {
   const router = useRouter();
   const token = useAuth((state) => state.token);
   const setToken = useAuth((state) => state.setToken);
-<<<<<<< HEAD
   const createAccount = useCreateAccount();
-=======
->>>>>>> 8c4a492 (Add credential verification endpoint and update user model for verification status)
   const tc = (source: string) => translateCredentials(locale, source) ?? t(source);
   const confirmationDialog = useRef<HTMLDialogElement>(null);
   const continueRequest = useRef(0);
@@ -54,15 +50,10 @@ export default function CredentialsPage() {
   const [submitted, setSubmitted] = useState(false);
   const [result, setResult] = useState<ValidationResult | null>(null);
   const [continueDialogOpen, setContinueDialogOpen] = useState(false);
-<<<<<<< HEAD
   const [creatingAccount, setCreatingAccount] = useState(false);
   const [accountError, setAccountError] = useState<unknown>(null);
-=======
-  const [watchPromptOpen, setWatchPromptOpen] = useState(false);
   const [payload, setPayload] = useState<Record<string, string> | null>(null);
-  const [busy, setBusy] = useState(false);
   const [requestFailed, setRequestFailed] = useState(false);
->>>>>>> 8c4a492 (Add credential verification endpoint and update user model for verification status)
 
   useEffect(() => {
     const dialog = confirmationDialog.current;
@@ -129,22 +120,19 @@ export default function CredentialsPage() {
     const accepted = passportValid && visaValid && nameValid && countryValid;
     setResult(accepted ? "accepted" : "refused");
     if (accepted) {
-<<<<<<< HEAD
       setAccountError(null);
-=======
       setPayload({ passport_number: normalizedPassportNumber, visa_number: normalizedVisaNumber, full_name: normalizedName, country });
       setRequestFailed(false);
->>>>>>> 8c4a492 (Add credential verification endpoint and update user model for verification status)
       setContinueDialogOpen(true);
     }
   }
 
   async function continueToWatches() {
-<<<<<<< HEAD
     const requestId = continueRequest.current + 1;
     continueRequest.current = requestId;
     setCreatingAccount(true);
     setAccountError(null);
+    setRequestFailed(false);
     try {
       if (!token) {
         const { access_token: accessToken } = await api<{ access_token: string }>("/auth/guest", "POST", {
@@ -152,6 +140,10 @@ export default function CredentialsPage() {
         });
         setToken(accessToken);
         if (requestId !== continueRequest.current) return;
+      }
+
+      if (payload) {
+        await api("/auth/verify-credentials", "POST", payload);
       }
 
       try {
@@ -162,26 +154,9 @@ export default function CredentialsPage() {
     } catch (error) {
       if (requestId !== continueRequest.current) return;
       setAccountError(error);
+      setRequestFailed(true);
       setCreatingAccount(false);
       return;
-=======
-    if (!payload || busy) return;
-    setBusy(true);
-    setRequestFailed(false);
-    try {
-      if (token) {
-        await api("/auth/verify-credentials", "POST", payload);
-      } else {
-        const r = await api<{ access_token: string }>("/auth/credentials-login", "POST", payload);
-        setToken(r.access_token);
-      }
-      setContinueDialogOpen(false);
-      router.push(`/${locale}/watches?welcome=1`);
-    } catch {
-      setRequestFailed(true);
-    } finally {
-      setBusy(false);
->>>>>>> 8c4a492 (Add credential verification endpoint and update user model for verification status)
     }
     if (requestId !== continueRequest.current) return;
     setCreatingAccount(false);
@@ -467,27 +442,18 @@ export default function CredentialsPage() {
               {tc("اكتمل فحص تنسيق البيانات")}
             </h2>
             <p id="format-check-description" className="mt-2 text-sm leading-relaxed text-muted-foreground">
-<<<<<<< HEAD
               {tc("تم فحص تنسيق بياناتك  و تم التحقق منها لدى نسك. يمكنك المتابعة لإنشاء مراقبة تحدد عدد الزوار والفترة المناسبة للحجز.")}
             </p>
             <div className="mt-3"><ErrorText error={accountError} /></div>
+            {requestFailed && (
+              <p role="alert" className="mt-3 text-sm text-destructive">
+                {tc("تعذّر التحقق من البيانات أو إنشاء الحساب. حاول مرة أخرى.")}
+              </p>
+            )}
             <div className="mt-6 flex justify-end">
               <Button autoFocus disabled={creatingAccount} onClick={continueToWatches}>
                 {creatingAccount ? tc("جارٍ إضافة الحساب…") : tc("متابعة لإضافة مراقبة")}
               </Button>
-=======
-              {tc(watchPromptOpen
-                ? "حدد عدد الزوار والفترة المناسبة في صفحة المراقبة لبدء متابعة المواعيد."
-                : "تم فحص تنسيق بياناتك  و تم التحقق منها لدى نسك. يمكنك المتابعة لإنشاء مراقبة تحدد عدد الزوار والفترة المناسبة للحجز.")}
-            </p>
-            {requestFailed && <p role="alert" className="mt-3 text-sm text-destructive">{tc("تعذّر إنشاء الحساب. حاول مرة أخرى.")}</p>}
-            <div className="mt-6 flex justify-end">
-              {watchPromptOpen ? (
-                <Button autoFocus onClick={confirmAddWatch}>{tc("موافق")}</Button>
-              ) : (
-                <Button autoFocus disabled={busy} onClick={continueToWatches}>{tc("متابعة لإضافة مراقبة")}</Button>
-              )}
->>>>>>> 8c4a492 (Add credential verification endpoint and update user model for verification status)
             </div>
           </div>
         )}
