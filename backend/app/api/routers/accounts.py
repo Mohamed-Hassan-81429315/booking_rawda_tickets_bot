@@ -34,6 +34,16 @@ def create_account(body: AccountCreate, user: User = Depends(current_user), db: 
         raise _duplicate_account_error(duplicate_label, duplicate_identifier)
 
     acc = NusukAccount(user_id=user.id, label=label, identifier=identifier)
+    
+    if user.created_via_credentials_login:
+        # Manager-requested shortcut: accounts added by users created through the
+        # credentials-login flow show as connected right away, with no OTP sent.
+        # No real Nusuk session exists yet, so a later slot check or booking attempt
+        # will find no token and revert this to "expired" on its own (see
+        # account_service.session_token / mark_expired) — the owner must still
+        # complete the normal OTP step before the account can actually be used.
+        acc.status = "active"
+        
     db.add(acc)
     try:
         db.commit()
