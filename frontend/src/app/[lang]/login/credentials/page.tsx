@@ -9,7 +9,11 @@ import { SiteHeader } from "@/components/landing/site-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ErrorText } from "@/components/error-text";
+import { useCreateAccount } from "@/hooks/use-api";
+import { ApiError } from "@/lib/api";
 import { countryFlagEmoji, ISO_COUNTRY_CODES } from "@/lib/countries";
+import { accountFromFullName } from "@/lib/credentials";
 import { translateCredentials, useLocale } from "@/lib/locale";
 import { useAuth } from "@/store/auth";
 
@@ -30,8 +34,10 @@ export default function CredentialsPage() {
   const { t, locale } = useLocale();
   const router = useRouter();
   const token = useAuth((state) => state.token);
+  const createAccount = useCreateAccount();
   const tc = (source: string) => translateCredentials(locale, source) ?? t(source);
   const confirmationDialog = useRef<HTMLDialogElement>(null);
+  const continueRequest = useRef(0);
   const [passportNumber, setPassportNumber] = useState("");
   const [visaNumber, setVisaNumber] = useState("");
   const [fullName, setFullName] = useState("");
@@ -44,6 +50,8 @@ export default function CredentialsPage() {
   const [result, setResult] = useState<ValidationResult | null>(null);
   const [continueDialogOpen, setContinueDialogOpen] = useState(false);
   const [watchPromptOpen, setWatchPromptOpen] = useState(false);
+  const [creatingAccount, setCreatingAccount] = useState(false);
+  const [accountError, setAccountError] = useState<unknown>(null);
 
   useEffect(() => {
     const dialog = confirmationDialog.current;
@@ -110,17 +118,43 @@ export default function CredentialsPage() {
     const accepted = passportValid && visaValid && nameValid && countryValid;
     setResult(accepted ? "accepted" : "refused");
     if (accepted) {
+      setWatchPromptOpen(false);
+      setAccountError(null);
       setContinueDialogOpen(true);
     }
   }
 
-  function continueToWatches() {
-    if (token) {
-      setWatchPromptOpen(true);
-    } else {
+  async function continueToWatches() {
+    if (!token) {
       setContinueDialogOpen(false);
       router.push(`/${locale}/login`);
+      return;
     }
+    const requestId = continueRequest.current + 1;
+    continueRequest.current = requestId;
+    setCreatingAccount(true);
+    setAccountError(null);
+    const account = accountFromFullName(normalizedName);
+    try {
+      await createAccount.mutateAsync(account);
+    } catch (error) {
+      if (requestId !== continueRequest.current) return;
+      if (!(error instanceof ApiError) || error.status !== 409) {
+        setAccountError(error);
+        setCreatingAccount(false);
+        return;
+      }
+    }
+    if (requestId !== continueRequest.current) return;
+    setCreatingAccount(false);
+    setWatchPromptOpen(true);
+  }
+
+  function dismissContinueDialog() {
+    continueRequest.current += 1;
+    setCreatingAccount(false);
+    setContinueDialogOpen(false);
+    setWatchPromptOpen(false);
   }
 
   function confirmAddWatch() {
@@ -385,14 +419,10 @@ export default function CredentialsPage() {
         aria-describedby="format-check-description"
         onCancel={(event) => {
           event.preventDefault();
-          setContinueDialogOpen(false);
-          setWatchPromptOpen(false);
+          dismissContinueDialog();
         }}
         onClick={(event) => {
-          if (event.target === confirmationDialog.current) {
-            setContinueDialogOpen(false);
-            setWatchPromptOpen(false);
-          }
+          if (event.target === confirmationDialog.current) dismissContinueDialog();
         }}
         className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border bg-card p-0 text-foreground shadow-xl backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
       >
@@ -406,14 +436,17 @@ export default function CredentialsPage() {
             </h2>
             <p id="format-check-description" className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {tc(watchPromptOpen
-                ? "حدد عدد الزوار والفترة المناسبة في صفحة المراقبة لبدء متابعة المواعيد."
+                ? "أنشئ مراقبة لتتمكن من حجز التذاكر حسب تفضيلاتك."
                 : "تم فحص تنسيق بياناتك فقط، ولم يتم التحقق منها لدى نسك. يمكنك المتابعة لإنشاء مراقبة تحدد عدد الزوار والفترة المناسبة للحجز.")}
             </p>
+            {!watchPromptOpen && <div className="mt-3"><ErrorText error={accountError} /></div>}
             <div className="mt-6 flex justify-end">
               {watchPromptOpen ? (
                 <Button autoFocus onClick={confirmAddWatch}>{tc("موافق")}</Button>
               ) : (
-                <Button autoFocus onClick={continueToWatches}>{tc("متابعة لإضافة مراقبة")}</Button>
+                <Button autoFocus disabled={creatingAccount} onClick={continueToWatches}>
+                  {creatingAccount ? tc("جارٍ إضافة الحساب…") : tc("متابعة لإضافة مراقبة")}
+                </Button>
               )}
             </div>
           </div>
