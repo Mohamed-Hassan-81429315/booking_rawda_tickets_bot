@@ -43,6 +43,7 @@ export default function CredentialsPage() {
   const [submitted, setSubmitted] = useState(false);
   const [result, setResult] = useState<ValidationResult | null>(null);
   const [continueDialogOpen, setContinueDialogOpen] = useState(false);
+  const [watchPromptOpen, setWatchPromptOpen] = useState(false);
 
   useEffect(() => {
     const dialog = confirmationDialog.current;
@@ -114,8 +115,18 @@ export default function CredentialsPage() {
   }
 
   function continueToWatches() {
+    if (token) {
+      setWatchPromptOpen(true);
+    } else {
+      setContinueDialogOpen(false);
+      router.push(`/${locale}/login`);
+    }
+  }
+
+  function confirmAddWatch() {
     setContinueDialogOpen(false);
-    router.push(token ? `/${locale}/watches` : `/${locale}/login`);
+    setWatchPromptOpen(false);
+    router.push(`/${locale}/watches`);
   }
 
   function chooseCountry(code: string) {
@@ -375,9 +386,13 @@ export default function CredentialsPage() {
         onCancel={(event) => {
           event.preventDefault();
           setContinueDialogOpen(false);
+          setWatchPromptOpen(false);
         }}
         onClick={(event) => {
-          if (event.target === confirmationDialog.current) setContinueDialogOpen(false);
+          if (event.target === confirmationDialog.current) {
+            setContinueDialogOpen(false);
+            setWatchPromptOpen(false);
+          }
         }}
         className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border bg-card p-0 text-foreground shadow-xl backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
       >
@@ -387,15 +402,19 @@ export default function CredentialsPage() {
               <BadgeCheck className="h-5 w-5" aria-hidden />
             </div>
             <h2 id="format-check-title" className="text-lg font-semibold">
-              {tc("اكتمل فحص تنسيق البيانات")}
+              {tc(watchPromptOpen ? "إنشاء مراقبة جديدة" : "اكتمل فحص تنسيق البيانات")}
             </h2>
             <p id="format-check-description" className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {tc("تم فحص تنسيق بياناتك و تم التحقق منها لدى نسك. يمكنك المتابعة لإنشاء مراقبة تحدد عدد الزوار والفترة المناسبة للحجز.")}
+              {tc(watchPromptOpen
+                ? "حدد عدد الزوار والفترة المناسبة في صفحة المراقبة لبدء متابعة المواعيد."
+                : "تم فحص تنسيق بياناتك فقط، ولم يتم التحقق منها لدى نسك. يمكنك المتابعة لإنشاء مراقبة تحدد عدد الزوار والفترة المناسبة للحجز.")}
             </p>
             <div className="mt-6 flex justify-end">
-              <Button autoFocus onClick={continueToWatches}>
-              {tc("متابعة لإضافة مراقبة")}
-              </Button>
+              {watchPromptOpen ? (
+                <Button autoFocus onClick={confirmAddWatch}>{tc("موافق")}</Button>
+              ) : (
+                <Button autoFocus onClick={continueToWatches}>{tc("متابعة لإضافة مراقبة")}</Button>
+              )}
             </div>
           </div>
         )}
