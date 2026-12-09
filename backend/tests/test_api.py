@@ -45,6 +45,35 @@ def test_auth_required(client):
     assert client.post(f"{P}/auth/login", json={"email": "no@x.com", "password": "password123"}).status_code == 401
 
 
+def test_guest_session_creates_unique_user_and_authenticates(client):
+    first = client.post(f"{P}/auth/guest", json={"full_name": "First Last"})
+    second = client.post(f"{P}/auth/guest", json={"full_name": "First Last"})
+
+    assert first.status_code == 201
+    assert second.status_code == 201
+    first_token = first.json()["access_token"]
+    second_token = second.json()["access_token"]
+    assert first_token != second_token
+
+    first_user = client.get(f"{P}/auth/me", headers={"Authorization": f"Bearer {first_token}"})
+    second_user = client.get(f"{P}/auth/me", headers={"Authorization": f"Bearer {second_token}"})
+    assert first_user.status_code == 200
+    assert second_user.status_code == 200
+    assert first_user.json()["full_name"] == "First Last"
+    assert second_user.json()["full_name"] == "First Last"
+    assert first_user.json()["id"] != second_user.json()["id"]
+    assert first_user.json()["email"] != second_user.json()["email"]
+
+    account = client.post(
+        f"{P}/accounts",
+        json={"label": "First", "identifier": "first-last@gmail.com"},
+        headers={"Authorization": f"Bearer {first_token}"},
+    )
+    assert account.status_code == 201
+    assert account.json()["label"] == "First"
+    assert account.json()["identifier"] == "first-last@gmail.com"
+
+
 def _start(client, auth, identifier="u@x.com"):
     acc = client.post(f"{P}/accounts", json={"label": "A", "identifier": identifier}, headers=auth).json()
     assert client.post(f"{P}/accounts/{acc['id']}/login/start", headers=auth).status_code == 202
