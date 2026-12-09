@@ -1,6 +1,6 @@
 export const SITE = {
-  name: "حجز الروضة",
-  nameEn: "Booking Rawda",
+  name: "شركة ابو مصطفى لحجز الروضة الشريفة",
+  nameEn: "شركة ابو مصطفى لحجز الروضة الشريفة",
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "",
   /** digits only with country code, e.g. 966500000000 */

@@ -1,17 +1,18 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { isLocale, LOCALES } from "@/lib/locale-config";
+import { SITE } from "@/lib/site";
 
 const METADATA: Record<string, { title: string; description: string }> = {
-  ar: { title: "حجز الروضة الشريفة", description: "متابعة مواعيد الروضة الشريفة وإدارة التصاريح." },
-  en: { title: "Rawdah booking", description: "Monitor Rawdah appointments and manage your permits." },
-  id: { title: "Pemesanan Rawdah", description: "Pantau jadwal Rawdah dan kelola izin Anda." },
-  tr: { title: "Ravza randevusu", description: "Randevuları takip edin ve izinlerinizi yönetin." },
-  ur: { title: "روضہ بکنگ", description: "روضہ کے اوقات دیکھیں اور اپنے اجازت ناموں کا انتظام کریں۔" },
-  ru: { title: "Запись в Рауду", description: "Следите за временем посещения и управляйте разрешениями." },
-  uz: { title: "Ravzaga yozilish", description: "Ravza vaqtlarini kuzating va ruxsatnomalaringizni boshqaring." },
-  ky: { title: "Раудага жазылуу", description: "Рауда убакыттарын көзөмөлдөп, уруксаттарыңызды башкарыңыз." },
-  ms: { title: "Tempahan Rawdah", description: "Pantau waktu Rawdah dan urus permit anda." },
+  ar: { title: SITE.name, description: "متابعة مواعيد الروضة الشريفة وإدارة التصاريح." },
+  en: { title: SITE.name, description: "Monitor Rawdah appointments and manage your permits." },
+  id: { title: SITE.name, description: "Pantau jadwal Rawdah dan kelola izin Anda." },
+  tr: { title: SITE.name, description: "Randevuları takip edin ve izinlerinizi yönetin." },
+  ur: { title: SITE.name, description: "روضہ کے اوقات دیکھیں اور اپنے اجازت ناموں کا انتظام کریں۔" },
+  ru: { title: SITE.name, description: "Следите за временем посещения и управляйте разрешениями." },
+  uz: { title: SITE.name, description: "Ravza vaqtlarini kuzating va ruxsatnomalaringizni boshqaring." },
+  ky: { title: SITE.name, description: "Рауда убакыттарын көзөмөлдөп, уруксаттарыңызды башкарыңыз." },
+  ms: { title: SITE.name, description: "Pantau waktu Rawdah dan urus permit anda." },
 };
 
 export async function generateMetadata({

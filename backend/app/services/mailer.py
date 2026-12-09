@@ -38,7 +38,7 @@ def send_email(
     inline_png: bytes | None = None,
 ) -> None:
     s = get_settings()
-    name = s.mail_from_name if "${" not in s.mail_from_name else "Nusuk Rawdah"
+    name = s.mail_from_name if "${" not in s.mail_from_name else "شركة ابو مصطفى لحجز الروضة الشريفة"
     msg = EmailMessage()
     msg["From"] = formataddr((name, s.mail_from_address))
     msg["To"] = to

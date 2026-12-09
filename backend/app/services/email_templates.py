@@ -4,8 +4,8 @@ from urllib.parse import quote
 from app.core.config import get_settings
 from app.services.links import frontend_link, safe_link
 
-BRAND_AR = "حجز الروضة الشريفة"
-BRAND_EN = "Booking Rawda"
+BRAND_AR = "شركة ابو مصطفى لحجز الروضة الشريفة"
+BRAND_EN = "شركة ابو مصطفى لحجز الروضة الشريفة"
 _FONT = "Tahoma,'Segoe UI',Arial,sans-serif"
 _GREEN, _GOLD = "#0b4f3c", "#c9a24d"
 _DISCLAIMER = ""

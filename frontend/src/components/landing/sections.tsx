@@ -148,7 +148,7 @@ export function Faq() {
 
 export function Contact() {
   const { t } = useLocale();
-  const wa = SITE.whatsapp ? `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(t("مرحبًا، لدي استفسار عن منصة حجز الروضة"))}` : "";
+  const wa = SITE.whatsapp ? `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(t("مرحبًا، لدي استفسار عن شركة ابو مصطفى لحجز الروضة الشريفة"))}` : "";
   return (
     <section id="contact" className="px-5 pb-16 sm:pb-20">
       <div className="mx-auto max-w-4xl rounded-2xl border border-border bg-card p-8 text-center shadow-sm sm:p-12">

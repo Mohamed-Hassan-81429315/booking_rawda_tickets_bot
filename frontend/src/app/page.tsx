@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/landing/site-header";
 import { SkipLink } from "@/components/skip-link";
 import { IMAGES, SITE } from "@/lib/site";
 
-const TITLE = "حجز الروضة الشريفة تلقائيًا | مراقبة المواعيد وتصاريح QR";
+const TITLE = `${SITE.name} | مراقبة المواعيد وتصاريح QR`;
 const DESC = "منصة تراقب مواعيد الروضة الشريفة على مدار الساعة، وتنبّهك أو تحجز لك تلقائيًا فور توفر الإتاحة، وتحفظ تصريحك ورمز QR في مكان واحد.";
 
 export const metadata: Metadata = {

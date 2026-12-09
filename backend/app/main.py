@@ -12,7 +12,7 @@ setup_logging()
 settings = get_settings()
 
 app = FastAPI(
-    title="Nusuk Rawdah Booking API",
+    title="شركة ابو مصطفى لحجز الروضة الشريفة API",
     version="1.0.0",
     docs_url=None if settings.is_production else "/docs",
     redoc_url=None,

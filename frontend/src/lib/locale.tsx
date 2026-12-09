@@ -3,12 +3,13 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { isLocale, localeDirection, LOCALES, type Locale } from "@/lib/locale-config";
+import { SITE } from "@/lib/site";
 
 export { LOCALES, type Locale } from "@/lib/locale-config";
 
 const MESSAGES = {
   ar: {
-    siteName: "حجز الروضة",
+    siteName: SITE.name,
     home: "الرئيسية", services: "الخدمات", how: "كيف نعمل", availability: "المواعيد المتاحة", contact: "اتصل بنا",
     login: "دخول الزائر", register: "ابدأ الآن", language: "اللغة", menu: "القائمة",
     monitoring: "المراقبة", permits: "التصاريح", accounts: "الحسابات",
@@ -20,7 +21,7 @@ const MESSAGES = {
     preview: "صورة توضيحية ببيانات تجريبية",
   },
   en: {
-    siteName: "Rawdah Booking",
+    siteName: SITE.name,
     home: "Home", services: "Services", how: "How it works", availability: "Available times", contact: "Contact",
     login: "Sign in", register: "Get started", language: "Language", menu: "Main menu",
     monitoring: "Monitoring", permits: "Permits", accounts: "Accounts",
@@ -32,7 +33,7 @@ const MESSAGES = {
     preview: "Illustration with sample data",
   },
   id: {
-    siteName: "Pemesanan Rawdah",
+    siteName: SITE.name,
     home: "Beranda", services: "Layanan", how: "Cara kerja", availability: "Jadwal tersedia", contact: "Hubungi kami",
     login: "Masuk", register: "Mulai sekarang", language: "Bahasa", menu: "Menu utama",
     monitoring: "Pemantauan", permits: "Izin", accounts: "Akun",
@@ -44,7 +45,7 @@ const MESSAGES = {
     preview: "Ilustrasi dengan data contoh",
   },
   tr: {
-    siteName: "Ravza Rezervasyonu",
+    siteName: SITE.name,
     home: "Ana sayfa", services: "Hizmetler", how: "Nasıl çalışır", availability: "Uygun randevular", contact: "İletişim",
     login: "Giriş yap", register: "Hemen başlayın", language: "Dil", menu: "Ana menü",
     monitoring: "Takip", permits: "İzinler", accounts: "Hesaplar",
@@ -56,7 +57,7 @@ const MESSAGES = {
     preview: "Örnek veriler içeren görsel",
   },
   ur: {
-    siteName: "روضہ بکنگ",
+    siteName: SITE.name,
     home: "مرکزی صفحہ", services: "خدمات", how: "طریقۂ کار", availability: "دستیاب اوقات", contact: "رابطہ",
     login: "سائن اِن", register: "ابھی شروع کریں", language: "زبان", menu: "مرکزی مینو",
     monitoring: "نگرانی", permits: "اجازت نامے", accounts: "اکاؤنٹس",
@@ -68,7 +69,7 @@ const MESSAGES = {
     preview: "نمونہ ڈیٹا کے ساتھ وضاحتی تصویر",
   },
   ru: {
-    siteName: "Бронирование Рауды",
+    siteName: SITE.name,
     home: "Главная", services: "Услуги", how: "Как это работает", availability: "Доступное время", contact: "Контакты",
     login: "Войти", register: "Начать", language: "Язык", menu: "Главное меню",
     monitoring: "Отслеживание", permits: "Разрешения", accounts: "Аккаунты",
@@ -80,7 +81,7 @@ const MESSAGES = {
     preview: "Иллюстрация с демонстрационными данными",
   },
   uz: {
-    siteName: "Ravzaga yozilish",
+    siteName: SITE.name,
     home: "Bosh sahifa", services: "Xizmatlar", how: "Qanday ishlaydi", availability: "Bo‘sh vaqtlar", contact: "Aloqa",
     login: "Kirish", register: "Boshlash", language: "Til", menu: "Asosiy menyu",
     monitoring: "Kuzatuv", permits: "Ruxsatnomalar", accounts: "Hisoblar",
@@ -92,11 +93,11 @@ const MESSAGES = {
     preview: "Namuna ma’lumotlari bilan tasvir",
   },
   ky: {
-    siteName: "Раудага жазылуу",
+    siteName: SITE.name,
     home: "Башкы бет", services: "Кызматтар", how: "Кантип иштейт", availability: "Бош убакыттар", contact: "Байланыш",
     login: "Кирүү", register: "Баштоо", language: "Тил", menu: "Негизги меню",
     monitoring: "Көзөмөл", permits: "Уруксаттар", accounts: "Аккаунттар",
-    eyebrow: "Раудага жазылуу үчүн акылдуу жардам",
+    eyebrow: "Раудага баруу үчүн акылдуу жардам",
     title: "Үзгүлтүксүз кол менен текшербей эле Раудага жазылыңыз",
     description: "Бош убакыттарды көзөмөлдөп, ылайыктуу убакыт чыкканда кабарлайбыз же жазабыз, уруксат кагазыңызды жана QR-кодуңузду сактайбыз.",
     start: "Баштоо", learn: "Кантип иштейт?",
@@ -104,7 +105,7 @@ const MESSAGES = {
     preview: "Үлгү маалыматтары бар иллюстрация",
   },
   ms: {
-    siteName: "Tempahan Rawdah",
+    siteName: SITE.name,
     home: "Laman utama", services: "Perkhidmatan", how: "Cara ia berfungsi", availability: "Waktu tersedia", contact: "Hubungi kami",
     login: "Log masuk", register: "Mula sekarang", language: "Bahasa", menu: "Menu utama",
     monitoring: "Pemantauan", permits: "Permit", accounts: "Akaun",
@@ -446,7 +447,7 @@ const TRANSLATIONS: Partial<Record<Exclude<Locale, "ar">, Record<string, string>
     "تم تنزيل صورة التصريح لأن المتصفح يمنع إرفاق الصور على اتصال غير آمن (http). أرفقها يدويًا من المعرض، أو افتح الموقع عبر https لتُرفق تلقائيًا.": "The permit image was downloaded because this browser blocks image attachments over an insecure (http) connection. Attach it from your gallery, or use https to attach it automatically.",
     "تم تنزيل صورة التصريح. أرفقها في المحادثة.": "The permit image was downloaded. Attach it to the conversation.",
     "ستتوقف متابعة هذه المواعيد ولن تصلك إشعارات عنها. التصاريح المحجوزة لا تتأثر.": "Monitoring for these appointments will stop and you will no longer receive alerts. Existing permits are not affected.",
-    "مرحبًا، لدي استفسار عن منصة حجز الروضة": "Hello, I have a question about the Rawdah booking platform.",
+    "مرحبًا، لدي استفسار عن شركة ابو مصطفى لحجز الروضة الشريفة": "Hello, I have a question about شركة ابو مصطفى لحجز الروضة الشريفة.",
     "جارٍ تجهيز صورة التصريح…": "Preparing the permit image…",
     "تسجيل الخروج": "Sign out",
     "إغلاق القائمة": "Close menu",

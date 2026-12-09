@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     mail_username: str = ""
     mail_password: str = ""
     mail_from_address: str = ""
-    mail_from_name: str = "Nusuk Rawdah"
+    mail_from_name: str = "شركة ابو مصطفى لحجز الروضة الشريفة"
 
     @property
     def is_production(self) -> bool:

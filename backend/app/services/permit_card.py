@@ -60,7 +60,7 @@ def render_permit_card(
     draw.rectangle((0, 0, _WIDTH, 240), fill=_GREEN)
     _draw_centered_arabic(
         draw,
-        "بطاقة حجز الروضة الشريفة" if source == "Nusuk_Rawda" else "بطاقة حجز الروضة الشريفة",
+        "شركة ابو مصطفى لحجز الروضة الشريفة",
         152,
         _font(arabic_bold, fallback_bold, 76),
         "white",

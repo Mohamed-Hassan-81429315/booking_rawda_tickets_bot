@@ -10,7 +10,7 @@ const font = IBM_Plex_Sans_Arabic({ subsets: ["arabic", "latin"], weight: ["400"
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
-  title: { default: "حجز الروضة الشريفة", template: "%s | حجز الروضة" },
+  title: { default: "شركة ابو مصطفى لحجز الروضة الشريفة", template: `%s | ${SITE.name}` },
   description: "متابعة مواعيد الروضة الشريفة وإدارة التصاريح",
   applicationName: SITE.name,
 };
