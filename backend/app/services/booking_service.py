@@ -24,7 +24,7 @@ def apply_slot_inventory(db: Session, slots: list[Slot]) -> list[Slot]:
     if not slots:
         return []
 
-    nusuk_provider = get_settings().provider == "https://services.nusuk.sa/nusuk-svc"
+    nusuk_provider = get_settings().provider == "Nusuk_Rawda"
     out = []
     for slot in slots:
         inventory = db.scalar(
@@ -166,7 +166,7 @@ def _send_booking_email(
         period=permit.slot_period,
         visitors=permit.visitors,
         has_qr=qr_png is not None,
-        is_real=permit.source == "https://services.nusuk.sa/nusuk-svc",
+        is_real=permit.source == "Nusuk_Rawda",
         download_url=download_url,
     )
 

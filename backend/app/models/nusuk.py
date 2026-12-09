@@ -130,7 +130,7 @@ class Permit(Base):
         String(20), default="confirmed"
     )
     source: Mapped[str] = mapped_column(
-        String(20), default="https://services.nusuk.sa/nusuk-svc"
+        String(20), default="Nusuk_Rawda"
     )
 
     qr_png: Mapped[bytes | None] = mapped_column(
