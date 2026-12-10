@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+# from datetime import datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -29,36 +29,45 @@ def start_login(db: Session, acc: NusukAccount) -> None:
 
 
 def verify_login(db: Session, acc: NusukAccount, otp: str) -> list[int]:
-    """Returns the ids of watches that were paused by the expired session and are active again."""
+    """Verify OTP and save the Nusuk session without local expiration."""
     from app.services.errors import InvalidOtp
 
     if not acc.pending_challenge:
         raise InvalidOtp("Request an OTP first")
+
     info = get_provider().complete_login(acc.pending_challenge, otp)
+
     acc.session_enc = encrypt(info.token)
-    acc.session_expires_at = info.expires_at
+    acc.session_expires_at = None
     acc.status = "active"
     acc.pending_challenge = None
+
     paused = db.scalars(
-        select(Watch).where(Watch.account_id == acc.id, Watch.is_active.is_(False), Watch.last_error == "session_expired")
+        select(Watch).where(
+            Watch.account_id == acc.id,
+            Watch.is_active.is_(False),
+            Watch.last_error == "session_expired",
+        )
     ).all()
+
     for w in paused:
         w.is_active = True
         w.last_error = None
+
     db.commit()
     get_store().clear_cooldown(f"account-login:{acc.id}")
+
     return [w.id for w in paused]
 
 
 def session_token(db: Session, acc: NusukAccount) -> str:
-    """Return the decrypted token or mark the account expired and raise."""
+    """Return the saved session without enforcing local expiration."""
     token = decrypt(acc.session_enc) if acc.session_enc else None
-    exp = acc.session_expires_at
-    if exp is not None and exp.tzinfo is None:
-        exp = exp.replace(tzinfo=timezone.utc)
-    if not token or (exp and exp <= datetime.now(timezone.utc)):
+
+    if not token:
         mark_expired(db, acc)
         raise SessionExpired()
+
     return token
 
 
