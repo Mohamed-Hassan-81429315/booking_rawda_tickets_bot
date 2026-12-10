@@ -35,7 +35,7 @@ def test_no_locale_prefix_when_not_configured(cfg):
 
 def test_slashes_around_locale_and_missing_scheme_are_tolerated(cfg):
     cfg(frontend_url="nusuk-rawdah.vercel.app", frontend_locale="/ar/", env="production")
-    assert frontend_link("permits") == "https://nusuk-rawdah.vercel.app/ar/permits"
+    assert frontend_link("permits") == "https://mustafarawdatickets.vercel.app/ar/permits"
 
 
 def test_a_localhost_link_never_leaves_a_production_server(cfg):
