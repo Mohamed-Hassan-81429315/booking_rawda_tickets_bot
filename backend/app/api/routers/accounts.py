@@ -42,7 +42,7 @@ def create_account(body: AccountCreate, user: User = Depends(current_user), db: 
         # will find no token and revert this to "expired" on its own (see
         # account_service.session_token / mark_expired) — the owner must still
         # complete the normal OTP step before the account can actually be used.
-        acc.status = "active"
+        acc.status = "pending"
         
     db.add(acc)
     try:
