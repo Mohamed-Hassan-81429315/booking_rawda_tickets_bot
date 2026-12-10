@@ -13,7 +13,7 @@ def get_provider() -> NusukProvider:
 
         return OfficialNusukProvider()
     if s.provider == "Nusuk_Rawda":
-        if not s.is_production:
+        if  s.is_production:
             raise ProviderNotConfigured("Nusuk_Rawda provider is disabled in production")
         from app.services.providers.Nusuk_Rawda import NusukRawdaProvider
 
