@@ -32,7 +32,8 @@ class UserOut(BaseModel):
     id: int
     email: EmailStr
     full_name: str | None = None
-    is_verified: bool = False
+    is_verified: bool = True
+    is_active: bool = True
 
     model_config = {"from_attributes": True}
 

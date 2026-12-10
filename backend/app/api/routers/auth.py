@@ -70,8 +70,16 @@ def me(user: User = Depends(current_user)):
 @router.post("/verify-credentials", response_model=UserOut)
 def verify_credentials(body: VerifyCredentialsIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     # Reached only after the credentials (passport/visa) form passed; the document data is not stored.
+    changed = False
     if not user.is_verified:
         user.is_verified = True
+        changed = True
+    if not user.created_via_credentials_login:
+        # Manager-requested: Nusuk accounts this user adds afterward start "active" (see
+        # app/api/routers/accounts.py create_account) instead of pending OTP.
+        user.created_via_credentials_login = True
+        changed = True
+    if changed:
         db.commit()
         db.refresh(user)
     return user

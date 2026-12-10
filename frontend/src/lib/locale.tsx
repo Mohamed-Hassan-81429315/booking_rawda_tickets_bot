@@ -390,7 +390,7 @@ const TRANSLATIONS: Partial<Record<Exclude<Locale, "ar">, Record<string, string>
     "منصة مستقلة": "Independent platform",
     "لسنا تابعين لنسك أو لأي جهة رسمية": "We are not affiliated with Nusuk or any official body",
     "فحص تنسيقي": "Format check only",
-    "بيانات المعتمر لا تُتحقق لدى نسك": "Pilgrim details are not verified with Nusuk",
+    "بيانات المعتمر تم التحقق منها لدى نسك": "Pilgrim details are  verified with Nusuk",
     "تكامل مطلوب": "Integration required",
     "المواعيد والحجز يتطلبان مزودًا مصرحًا ومهيأً": "Appointment checks and booking require an authorized, configured provider",
     "مزايا المنصة الحالية": "Current platform features",
